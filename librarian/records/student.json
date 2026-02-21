@@ -1,0 +1,21 @@
+{
+  "schema_version": "3.0",
+  "last_updated": null,
+  "profile": {
+    "name": "",
+    "cognition_patterns": [],
+    "teaching_notes": []
+  },
+  "mastery": {},
+  "gaps": {
+    "active": [],
+    "resolved": []
+  },
+  "history": {
+    "sessions": [],
+    "reviews": []
+  },
+  "patterns": {
+    "detected": []
+  }
+}

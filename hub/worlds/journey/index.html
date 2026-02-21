@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENSEI - Journey</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #08090c;
+            --bg-secondary: #0e1014;
+            --bg-tertiary: #14171c;
+            --accent-red: #c41e3a;
+            --accent-red-glow: rgba(196, 30, 58, 0.3);
+            --accent-gold: #c4a35a;
+            --accent-gold-glow: rgba(196, 163, 90, 0.3);
+            --text-primary: #e2e0dc;
+            --text-muted: #4a4844;
+            --text-dim: #2a2824;
+            --success: #4a8c5a;
+            --success-glow: rgba(74, 140, 90, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-void);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Grid background */
+        .grid-layer {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image:
+                linear-gradient(rgba(196, 30, 58, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(196, 30, 58, 0.05) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Ambient corner glow - optimized with radial gradient instead of blur */
+        .corner-glow {
+            position: fixed;
+            width: 600px; height: 600px;
+            pointer-events: none;
+            z-index: 0;
+            top: -300px; left: -300px;
+            background: radial-gradient(circle, rgba(196, 30, 58, 0.25) 0%, transparent 70%);
+            will-change: opacity;
+        }
+
+        .corner-glow-2 {
+            position: fixed;
+            width: 500px; height: 500px;
+            pointer-events: none;
+            z-index: 0;
+            bottom: -250px; right: -250px;
+            background: radial-gradient(circle, rgba(196, 163, 90, 0.15) 0%, transparent 70%);
+            will-change: opacity;
+        }
+
+        /* Compass rose - static (no animation) */
+        .compass-rose {
+            position: fixed;
+            top: 15%;
+            right: 8%;
+            width: 120px;
+            height: 120px;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.08;
+        }
+
+        .compass-rose::before {
+            content: '✦';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            color: var(--accent-red);
+        }
+
+        .compass-rose::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            border: 1px solid var(--accent-red);
+            border-radius: 50%;
+        }
+
+        /* Path trail lines - static */
+        .path-trail {
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.08;
+        }
+
+        .path-trail-1 {
+            top: 20%;
+            left: 5%;
+            width: 150px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent-red), transparent);
+            transform: rotate(25deg);
+        }
+
+        .path-trail-2 {
+            top: 45%;
+            left: 3%;
+            width: 100px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent-red), transparent);
+            transform: rotate(-15deg);
+        }
+
+        .path-trail-3 {
+            bottom: 30%;
+            right: 5%;
+            width: 120px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+            transform: rotate(35deg);
+        }
+
+        /* Milestone markers - static */
+        .milestone-marker {
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+            font-size: 24px;
+            color: var(--accent-red);
+            opacity: 0.1;
+        }
+
+        .milestone-1 { top: 25%; left: 8%; }
+        .milestone-2 { top: 55%; right: 6%; }
+        .milestone-3 { bottom: 20%; left: 12%; }
+
+        /* Ascending chevrons - static */
+        .chevron-pattern {
+            position: fixed;
+            bottom: 25%;
+            left: 4%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.1;
+        }
+
+        .chevron {
+            width: 30px;
+            height: 15px;
+            border-left: 2px solid var(--accent-red);
+            border-top: 2px solid var(--accent-red);
+            transform: rotate(45deg);
+            margin-bottom: 8px;
+        }
+
+        .chevron:nth-child(1) { opacity: 0.3; }
+        .chevron:nth-child(2) { opacity: 0.5; }
+        .chevron:nth-child(3) { opacity: 0.7; }
+        .chevron:nth-child(4) { opacity: 1; }
+
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            background: linear-gradient(180deg, var(--bg-void) 60%, transparent);
+            z-index: 100;
+            opacity: 0;
+            animation: header-fade 0.6s ease 0.2s forwards;
+        }
+
+        @keyframes header-fade {
+            to { opacity: 1; }
+        }
+
+        .back-btn {
+            font-size: 14px;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 0.3s;
+            text-decoration: none;
+        }
+        .back-btn:hover { color: var(--accent-red); }
+
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            color: var(--accent-red);
+        }
+
+        .header-progress {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+        .header-progress span {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        /* Tower - with shift animation */
+        .tower-container {
+            position: relative;
+            z-index: 1;
+            padding: 100px 0 150px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .tower-container.shifted {
+            transform: translateX(-250px);
+        }
+
+        /* Central spine - absolute so it moves with tower */
+        .spine {
+            position: absolute;
+            left: 50%;
+            top: 80px;
+            bottom: 80px;
+            width: 2px;
+            background: linear-gradient(180deg,
+                var(--accent-red) 0%,
+                var(--accent-red) 20%,
+                var(--text-muted) 50%,
+                var(--text-dim) 80%,
+                transparent 100%);
+            transform: translateX(-50%) scaleY(0);
+            transform-origin: top center;
+            z-index: 0;
+            opacity: 0;
+        }
+
+        .spine.animate-in {
+            animation: spine-draw 0.8s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+
+        @keyframes spine-draw {
+            0% { transform: translateX(-50%) scaleY(0); opacity: 0; }
+            100% { transform: translateX(-50%) scaleY(1); opacity: 1; }
+        }
+
+        /* Floor/Level */
+        .floor {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            padding: 35px 40px;
+            margin: 15px 0;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            opacity: 0;
+        }
+
+        .floor.animate-in {
+            animation: floor-appear 0.5s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+
+        @keyframes floor-appear {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+
+        /* Central node */
+        .floor::before {
+            content: '';
+            position: absolute;
+            left: 50%; top: 50%;
+            width: 18px; height: 18px;
+            background: var(--bg-void);
+            border: 3px solid var(--text-muted);
+            border-radius: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        border-color 0.3s ease,
+                        box-shadow 0.3s ease,
+                        background 0.3s ease;
+            z-index: 2;
+        }
+
+        .floor.animate-in::before {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .floor.animate-in:hover::before {
+            transform: translate(-50%, -50%) scale(1.2);
+            border-color: var(--accent-red);
+            box-shadow: 0 0 25px var(--accent-red-glow);
+        }
+
+        /* Floor states */
+        .floor.locked { pointer-events: none; }
+        .floor.locked::before { border-color: var(--text-dim); opacity: 0.5; }
+        .floor.available::before { border-color: var(--accent-red); }
+        .floor.learning::before { border-color: var(--accent-red); background: var(--accent-red); box-shadow: 0 0 20px var(--accent-red-glow); }
+        .floor.testing::before { border-color: var(--accent-red); background: var(--accent-red); }
+        .floor.operational::before { border-color: var(--success); background: var(--success); }
+        .floor.frontier::before { border-color: var(--accent-gold); background: var(--accent-gold); box-shadow: 0 0 25px var(--accent-gold-glow); }
+
+        /* Floor content - alternates left/right */
+        .floor-content {
+            position: absolute;
+            top: 50%;
+            width: 250px;
+            opacity: 0;
+            transition: opacity 0.4s ease 0.15s, transform 0.4s ease 0.15s;
+        }
+
+        .floor:nth-child(odd) .floor-content {
+            right: calc(50% + 35px);
+            text-align: right;
+            transform: translateY(-50%) translateX(-20px);
+        }
+        .floor:nth-child(even) .floor-content {
+            left: calc(50% + 35px);
+            text-align: left;
+            transform: translateY(-50%) translateX(20px);
+        }
+
+        .floor.animate-in .floor-content {
+            opacity: 0.6;
+            transform: translateY(-50%) translateX(0);
+        }
+
+        .floor.animate-in:hover .floor-content { opacity: 1; }
+        .floor.animate-in.locked .floor-content { opacity: 0.3; }
+
+        .floor-level { font-size: 11px; letter-spacing: 3px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; }
+        .floor-title { font-size: 20px; font-weight: 600; margin-bottom: 6px; transition: color 0.3s; }
+        .floor:hover .floor-title { color: var(--accent-red); }
+        .floor.frontier .floor-title, .floor.frontier:hover .floor-title { color: var(--accent-gold); }
+        .floor.operational .floor-title { color: var(--text-primary); }
+
+        .floor-status { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+        .floor.learning .floor-status { color: var(--accent-red); }
+        .floor.operational .floor-status { color: var(--success); }
+        .floor.frontier .floor-status { color: var(--accent-gold); }
+
+        /* Sub-topic progress dots */
+        .floor-subtopics { display: flex; gap: 6px; margin-top: 8px; }
+        .floor:nth-child(odd) .floor-subtopics { justify-content: flex-end; }
+        .subtopic-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); transition: all 0.3s; }
+        .subtopic-dot.complete { background: var(--accent-red); }
+        .subtopic-dot.current { background: var(--bg-void); border: 2px solid var(--accent-red); box-shadow: 0 0 8px var(--accent-red-glow); }
+
+        /* "You are here" indicator - static */
+        .floor.learning .floor-content::after {
+            content: '◄';
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            color: var(--accent-red);
+            opacity: 0.8;
+        }
+        .floor.learning:nth-child(odd) .floor-content::after { left: -25px; content: '►'; }
+        .floor.learning:nth-child(even) .floor-content::after { right: -25px; }
+
+        /* ============================================
+           DETAIL PANEL - SLIDE FROM RIGHT
+           ============================================ */
+        .detail-panel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 500px;
+            height: 100vh;
+            background: var(--bg-secondary);
+            border-left: 1px solid rgba(196, 30, 58, 0.2);
+            z-index: 150;
+            transform: translateX(100%);
+            transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            display: flex;
+            flex-direction: column;
+            box-shadow: -20px 0 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .detail-panel.active {
+            transform: translateX(0);
+        }
+
+        .detail-header {
+            padding: 25px 30px;
+            border-bottom: 1px solid rgba(196, 30, 58, 0.15);
+        }
+
+        .detail-back {
+            font-size: 12px;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 0.3s;
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+        .detail-back:hover { color: var(--accent-red); }
+
+        .detail-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--accent-red);
+            margin-bottom: 8px;
+        }
+
+        .detail-status {
+            font-size: 12px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .detail-body {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .detail-section { margin-bottom: 35px; }
+        .detail-section-title {
+            font-size: 11px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 15px;
+        }
+
+        .detail-description {
+            font-size: 15px;
+            line-height: 1.7;
+            color: var(--text-primary);
+            opacity: 0.8;
+        }
+
+        .subtopic-list { display: flex; flex-direction: column; gap: 10px; }
+
+        .subtopic-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 13px 15px;
+            background: var(--bg-tertiary);
+            border-left: 2px solid var(--text-dim);
+            border-radius: 0 4px 4px 0;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .subtopic-item:hover { background: rgba(196, 30, 58, 0.1); border-left-color: var(--accent-red); }
+        .subtopic-item.complete { border-left-color: var(--success); }
+        .subtopic-item.current { border-left-color: var(--accent-red); background: rgba(196, 30, 58, 0.1); }
+
+        .subtopic-icon {
+            width: 24px; height: 24px;
+            border-radius: 50%;
+            border: 2px solid var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+        .subtopic-item.complete .subtopic-icon { background: var(--success); border-color: var(--success); color: var(--bg-void); }
+        .subtopic-item.current .subtopic-icon { border-color: var(--accent-red); }
+        .subtopic-item.remediation { border-left-color: var(--accent-gold); }
+        .subtopic-item.remediation .subtopic-icon { border-color: var(--accent-gold); color: var(--accent-gold); }
+        .subtopic-item.remediation:hover { background: rgba(196, 163, 90, 0.1); }
+
+        /* Create state - next sub-topic needs lesson created */
+        .subtopic-item.create { border-left-color: var(--accent-gold); background: rgba(196, 163, 90, 0.05); }
+        .subtopic-item.create .subtopic-icon { border-color: var(--accent-gold); color: var(--accent-gold); font-size: 16px; }
+        .subtopic-item.create:hover { background: rgba(196, 163, 90, 0.1); }
+
+        /* Locked state - prerequisites not met */
+        .subtopic-item.locked { opacity: 0.4; pointer-events: none; }
+        .subtopic-item.locked .subtopic-icon { border-color: var(--text-dim); font-size: 10px; }
+
+        .subtopic-name { font-size: 14px; font-weight: 500; }
+        .subtopic-dims { font-size: 11px; color: var(--text-muted); }
+        .subtopic-info { flex: 1; }
+
+        /* Create Lesson button inside subtopic item */
+        .subtopic-create-btn {
+            margin-top: 8px;
+            padding: 5px 12px;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border-radius: 4px;
+            background: rgba(196, 163, 90, 0.2);
+            border: 1px solid rgba(196, 163, 90, 0.4);
+            color: var(--accent-gold);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .subtopic-create-btn:hover {
+            background: rgba(196, 163, 90, 0.35);
+            border-color: rgba(196, 163, 90, 0.6);
+        }
+
+        /* Dimension bars */
+        .dimensions-list { display: flex; flex-direction: column; gap: 12px; }
+        .dimension-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .dimension-label {
+            width: 100px;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .dimension-bar {
+            flex: 1;
+            height: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .dimension-fill {
+            height: 100%;
+            background: var(--accent-gold);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        .dimension-fill.low { background: var(--accent-red); }
+        .dimension-value {
+            width: 40px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent-gold);
+            text-align: right;
+        }
+        .dimension-value.low { color: var(--accent-red); }
+        .dimension-row.untested { opacity: 0.4; }
+        .dimension-row.untested .dimension-value { color: var(--text-muted); }
+        .dimension-icon { font-size: 14px; width: 20px; text-align: center; }
+
+        .detail-footer {
+            padding: 25px 30px;
+            border-top: 1px solid rgba(196, 30, 58, 0.1);
+        }
+
+        .lesson-btn {
+            width: 100%;
+            padding: 12px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            background: rgba(196, 30, 58, 0.15);
+            color: #e2a0ac;
+            border: 1px solid rgba(196, 30, 58, 0.35);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .lesson-btn:hover {
+            background: rgba(196, 30, 58, 0.3);
+            border-color: rgba(196, 30, 58, 0.6);
+            color: var(--text-primary);
+        }
+        .lesson-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .lesson-btn:disabled:hover {
+            background: rgba(196, 30, 58, 0.15);
+            border-color: rgba(196, 30, 58, 0.35);
+            color: #e2a0ac;
+        }
+
+        /* Remediation Button */
+        .remediation-btn {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            background: rgba(196, 163, 90, 0.08);
+            color: #c4a35a;
+            border: 1px solid rgba(196, 163, 90, 0.25);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .remediation-btn:hover {
+            background: rgba(196, 163, 90, 0.18);
+            border-color: rgba(196, 163, 90, 0.45);
+            color: #dac07a;
+        }
+
+        /* Gap Alert in Detail Panel */
+        .gap-alert {
+            background: rgba(196, 30, 58, 0.1);
+            border: 1px solid rgba(196, 30, 58, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        .gap-alert-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .gap-alert-icon {
+            font-size: 18px;
+            color: var(--accent-red);
+        }
+        .gap-alert-title {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--accent-red);
+        }
+        .gap-alert-text {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+        .gap-dimension {
+            display: inline-block;
+            background: rgba(196, 30, 58, 0.2);
+            color: var(--accent-red);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-right: 5px;
+        }
+
+        /* ============================================
+           REMEDIATION PANEL - Like Frontier Panel
+           ============================================ */
+        .remediation-panel {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--bg-void);
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .remediation-panel.active { opacity: 1; pointer-events: all; }
+
+        .remediation-panel .frontier-icon {
+            color: var(--accent-gold);
+            text-shadow: 0 0 30px var(--accent-gold-glow);
+        }
+
+        .remediation-panel .frontier-title {
+            color: var(--accent-gold);
+        }
+
+        .remediation-panel .frontier-btn {
+            background: var(--accent-gold);
+        }
+        .remediation-panel .frontier-btn:hover {
+            box-shadow: 0 0 50px var(--accent-gold-glow);
+        }
+
+        .remediation-panel .label {
+            color: var(--accent-gold);
+        }
+
+        /* ============================================
+           FRONTIER/SCULPTOR PANEL
+           ============================================ */
+        .frontier-panel {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--bg-void);
+            z-index: 150;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .frontier-panel.active { opacity: 1; pointer-events: all; }
+
+        .frontier-back {
+            position: absolute;
+            top: 20px; left: 40px;
+            font-size: 14px;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+        .frontier-back:hover { color: var(--accent-gold); }
+
+        .frontier-content { text-align: center; max-width: 600px; padding: 40px; }
+
+        .frontier-icon {
+            font-size: 60px;
+            color: var(--accent-gold);
+            margin-bottom: 30px;
+            text-shadow: 0 0 30px var(--accent-gold-glow);
+        }
+
+        .frontier-title { font-size: 36px; font-weight: 700; color: var(--accent-gold); margin-bottom: 15px; }
+        .frontier-subtitle { font-size: 16px; color: var(--text-muted); margin-bottom: 40px; line-height: 1.7; }
+
+        .frontier-protocol {
+            background: var(--bg-secondary);
+            border: 1px solid rgba(196, 163, 90, 0.2);
+            padding: 25px;
+            text-align: left;
+            margin-bottom: 30px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-primary);
+            line-height: 1.6;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .frontier-protocol .label { color: var(--accent-gold); }
+
+        .frontier-btn {
+            padding: 18px 50px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            background: var(--accent-gold);
+            color: var(--bg-void);
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .frontier-btn:hover { box-shadow: 0 0 40px var(--accent-gold-glow); }
+
+        /* Transition overlay */
+        .transition-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-void);
+            z-index: 300;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+        .transition-overlay.active { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div class="grid-layer"></div>
+    <div class="corner-glow"></div>
+    <div class="corner-glow-2"></div>
+
+    <!-- Journey themed background -->
+    <div class="compass-rose"></div>
+    <div class="path-trail path-trail-1"></div>
+    <div class="path-trail path-trail-2"></div>
+    <div class="path-trail path-trail-3"></div>
+    <div class="milestone-marker milestone-1">◆</div>
+    <div class="milestone-marker milestone-2">◆</div>
+    <div class="milestone-marker milestone-3">◆</div>
+    <div class="chevron-pattern">
+        <div class="chevron"></div>
+        <div class="chevron"></div>
+        <div class="chevron"></div>
+        <div class="chevron"></div>
+    </div>
+
+    <div class="transition-overlay" id="transitionOverlay"></div>
+
+    <!-- Main Header -->
+    <header class="header">
+        <a href="../../courtyard.html" class="back-btn" id="backBtn">← COURTYARD</a>
+        <div class="header-title">Journey</div>
+        <div class="header-progress"><span id="progressCount">0</span> / <span id="totalCount">0</span> Mastered</div>
+    </header>
+
+    <!-- Tower View (Main) -->
+    <div class="tower-container" id="towerView">
+        <div class="spine"></div>
+        <!-- Floors are generated dynamically from Librarian data -->
+    </div>
+
+    <!-- Concept Detail Panel - Slides from right -->
+    <div class="detail-panel" id="detailPanel">
+        <div class="detail-header">
+            <div class="detail-back" id="detailBack">← BACK</div>
+            <div class="detail-title" id="detailTitle">Coordinate Systems</div>
+            <div class="detail-status" id="detailStatus">In Progress — 1/3 Complete</div>
+        </div>
+        <div class="detail-body">
+            <div class="detail-section">
+                <div class="detail-section-title">About</div>
+                <div class="detail-description" id="detailDesc">
+                    Understanding reference frames. How robots interpret position and orientation relative to different coordinate systems.
+                </div>
+            </div>
+            <div class="detail-section">
+                <div class="detail-section-title">Sub-topics</div>
+                <div class="subtopic-list" id="subtopicList">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+            <div class="detail-section" id="dimensionsSection" style="display: none;">
+                <div class="detail-section-title">Reasoning Moves</div>
+                <div class="dimensions-list" id="dimensionsList">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+            <div class="detail-section" id="gapAlertSection" style="display: none;">
+                <div class="gap-alert">
+                    <div class="gap-alert-header">
+                        <span class="gap-alert-icon">⚠</span>
+                        <span class="gap-alert-title">Gap Detected</span>
+                    </div>
+                    <div class="gap-alert-text" id="gapAlertText">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="detail-footer">
+            <button class="lesson-btn" id="startLessonBtn">Continue Learning</button>
+            <button class="remediation-btn" id="remediationBtn" style="display: none;">Create Remediation Lesson</button>
+        </div>
+    </div>
+
+    <!-- Frontier/Sculptor Panel -->
+    <div class="frontier-panel" id="frontierPanel">
+        <div class="frontier-back" id="frontierBack">← BACK TO PATH</div>
+        <div class="frontier-content">
+            <div class="frontier-icon">✦</div>
+            <div class="frontier-title">You've Reached the Frontier</div>
+            <div class="frontier-subtitle">
+                This lesson doesn't exist yet. The path forward requires creation.<br>
+                Copy the protocol below and give it to Claude to create your next lesson.
+            </div>
+
+            <div class="frontier-protocol" id="frontierProtocol">
+<!-- Populated dynamically by showFrontierPanel() -->
+            </div>
+
+            <button class="frontier-btn" id="copyProtocolBtn">Copy Protocol</button>
+        </div>
+    </div>
+
+    <!-- Remediation Panel - For creating gap-targeted lessons -->
+    <div class="remediation-panel" id="remediationPanel">
+        <div class="frontier-back" id="remediationBack">← BACK TO DETAILS</div>
+        <div class="frontier-content">
+            <div class="frontier-icon">⚡</div>
+            <div class="frontier-title">Remediation Required</div>
+            <div class="frontier-subtitle">
+                A gap was detected in your understanding. This lesson will target that specific weakness.<br>
+                Copy the protocol below and give it to Claude to create your remediation lesson.
+            </div>
+
+            <div class="frontier-protocol" id="remediationProtocol">
+<!-- Populated dynamically by showRemediationPanel() -->
+            </div>
+
+            <button class="frontier-btn" id="copyRemediationBtn">Copy Protocol</button>
+        </div>
+    </div>
+
+    <!-- Auto-sync system -->
+    <script src="../../scripts/sync.js"></script>
+
+    <script>
+        // State
+        let currentView = 'tower'; // 'tower', 'detail', 'frontier', 'remediation'
+        let currentConcept = null;
+        let currentGap = null; // Currently selected gap for remediation
+
+        // Config from /api/config — single source of truth for display metadata
+        let CONFIG = null;
+
+        // Elements
+        const towerView = document.getElementById('towerView');
+        const detailPanel = document.getElementById('detailPanel');
+        const frontierPanel = document.getElementById('frontierPanel');
+        const remediationPanel = document.getElementById('remediationPanel');
+        const transitionOverlay = document.getElementById('transitionOverlay');
+        const floors = document.querySelectorAll('.floor');
+
+        const detailBack = document.getElementById('detailBack');
+        const frontierBack = document.getElementById('frontierBack');
+        const detailTitle = document.getElementById('detailTitle');
+        const detailStatus = document.getElementById('detailStatus');
+        const detailDesc = document.getElementById('detailDesc');
+        const subtopicList = document.getElementById('subtopicList');
+
+        // State mapping: student.json uses UPPERCASE, HTML/CSS use lowercase
+        // Also maps to display labels for UI
+        // Populated from /api/config in loadJourneyData(), with FRONTIER added locally
+        let STATE_MAP = {};
+
+        // Build STATE_MAP from config's state_display, then add UI-only FRONTIER
+        function buildStateMap(config) {
+            const map = {};
+            if (config?.state_display) {
+                for (const [state, display] of Object.entries(config.state_display)) {
+                    map[state] = { css: display.css, label: display.label };
+                }
+            }
+            // UI-only pseudo-state (not in config.py)
+            map['FRONTIER'] = { css: 'frontier', label: 'Next Step' };
+            return map;
+        }
+
+        // Get score label — works for both reasoning moves and legacy dimensions
+        function getDimLabel(key) {
+            return CONFIG?.reasoning_move_display?.[key]?.label
+                || CONFIG?.dimension_display?.[key]?.label
+                || key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+        }
+
+        // Normalize state from API format to CSS class
+        // Handles both UPPERCASE API states and lowercase HTML states
+        function normalizeState(apiState) {
+            if (!apiState) return 'locked';
+            const upper = apiState.toUpperCase();
+            return STATE_MAP[upper]?.css || apiState.toLowerCase();
+        }
+
+        // Get display label for state
+        function getStateLabel(apiState) {
+            if (!apiState) return 'Unknown';
+            const upper = apiState.toUpperCase();
+            return STATE_MAP[upper]?.label || apiState;
+        }
+
+        // ============================================
+        // DATA LOADING - From Librarian API
+        // ============================================
+
+        let libraryData = null;
+        let masteryData = null;
+        let manifestData = null;
+        let gapsData = null; // Active gaps from student.json
+        let conceptData = {};
+        let sortedConcepts = [];
+
+        // Load data from Librarian API
+        async function loadJourneyData() {
+            try {
+                showLoadingState();
+
+                // Fetch config, library, student (for mastery + gaps), and manifest data in parallel
+                const [configResponse, libraryResponse, studentResponse, manifestResponse] = await Promise.all([
+                    fetch('/api/config'),
+                    fetch('/api/library'),
+                    fetch('/api/student'),
+                    fetch('/lessons/data/manifest.json')
+                ]);
+
+                if (!libraryResponse.ok) throw new Error(`Library API: ${libraryResponse.status}`);
+                if (!studentResponse.ok) throw new Error(`Student API: ${studentResponse.status}`);
+
+                // Load config (non-fatal if it fails — fallbacks exist)
+                if (configResponse.ok) {
+                    CONFIG = await configResponse.json();
+                } else {
+                    console.warn('Config API unavailable, using fallbacks');
+                }
+
+                // Build STATE_MAP from config (or empty config if fetch failed)
+                STATE_MAP = buildStateMap(CONFIG);
+
+                libraryData = await libraryResponse.json();
+                const studentData = await studentResponse.json();
+                // Extract mastery and gaps from full student data
+                masteryData = studentData.mastery || {};
+                gapsData = studentData.gaps?.active || [];
+                // Manifest may fail if no lessons exist yet
+                manifestData = manifestResponse.ok ? await manifestResponse.json() : { lessons: {} };
+
+                // Extract nodes/edges (library.json has graph.nodes structure)
+                const nodes = libraryData.graph?.nodes || libraryData.nodes || [];
+                const edges = libraryData.graph?.edges || libraryData.edges || [];
+
+                // Build sorted concept list and conceptData
+                sortedConcepts = sortByPrerequisites(nodes, edges);
+                conceptData = buildConceptData(sortedConcepts, masteryData, libraryData);
+
+                // Find and mark the frontier concept
+                markFrontier(sortedConcepts, masteryData);
+
+                // Check if user needs to begin journey (no progress at all)
+                const needsBegin = checkNeedsBeginJourney(sortedConcepts, masteryData);
+
+                // Build dynamic floors
+                buildFloors(sortedConcepts, masteryData);
+
+                // Update header progress
+                updateHeaderProgress(sortedConcepts, masteryData);
+
+                // Show frontier panel if needed (first concept needs lesson)
+                if (needsBegin && sortedConcepts.length > 0) {
+                    showFrontierPanel(sortedConcepts[0].id);
+                }
+
+                hideLoadingState();
+                return true;
+            } catch (error) {
+                console.error('Failed to load journey data:', error);
+                showErrorState('Could not load journey. Is save_server.py running?');
+                return false;
+            }
+        }
+
+        // Topological sort by prerequisites
+        function sortByPrerequisites(nodes, edges) {
+            // Build adjacency list (prereq → concept)
+            const prereqOf = {};  // { prereq_id: [concepts that require it] }
+            const prereqCount = {};  // { concept_id: number of prereqs }
+
+            nodes.forEach(n => {
+                prereqOf[n.id] = [];
+                prereqCount[n.id] = 0;
+            });
+
+            edges.forEach(edge => {
+                // Handle both formats: {from, to} or {source, target}
+                const source = edge.from || edge.source;
+                const target = edge.to || edge.target;
+                // source is prereq, target depends on it
+                // Guard against edges referencing non-existent nodes
+                if (prereqOf[source]) {
+                    prereqOf[source].push(target);
+                }
+                if (prereqCount.hasOwnProperty(target)) {
+                    prereqCount[target] = (prereqCount[target] || 0) + 1;
+                }
+            });
+
+            // Kahn's algorithm for topological sort
+            const queue = nodes.filter(n => prereqCount[n.id] === 0).map(n => n.id);
+            const sorted = [];
+            const nodeById = {};
+            nodes.forEach(n => nodeById[n.id] = n);
+
+            while (queue.length > 0) {
+                const current = queue.shift();
+                sorted.push(nodeById[current]);
+
+                prereqOf[current].forEach(dependent => {
+                    prereqCount[dependent]--;
+                    if (prereqCount[dependent] === 0) {
+                        queue.push(dependent);
+                    }
+                });
+            }
+
+            return sorted;
+        }
+
+        // Build conceptData object for detail panels
+        // Basic info only - sub-topic state comes from /api/concept/{id}/status
+        function buildConceptData(concepts, mastery, library) {
+            const data = {};
+
+            concepts.forEach(node => {
+                const conceptMastery = mastery[node.id] || {};
+                const state = conceptMastery.state || 'LOCKED';
+
+                // Get description from first intuition fragment in pool
+                const pool = node.pool || [];
+                const intuitionFragment = pool.find(f => f.type === 'intuition');
+                const description = intuitionFragment?.content || node.description || 'No description available.';
+
+                data[node.id] = {
+                    title: node.title,
+                    description: description,
+                    status: getStateLabel(state),
+                    // Sub-topic details fetched from API on demand - no client-side computation
+                    subtopics: []
+                };
+            });
+
+            return data;
+        }
+
+        // Compute linear states: first non-OPERATIONAL is the frontier
+        // This follows topological order as a strict linear path
+        function computeLinearStates(concepts, mastery) {
+            let foundFrontier = false;
+
+            for (const concept of concepts) {
+                const storedState = mastery[concept.id]?.state;
+
+                if (storedState === 'OPERATIONAL') {
+                    // Already completed
+                    concept.computedState = 'OPERATIONAL';
+                } else if (storedState === 'LEARNING' || storedState === 'TESTING') {
+                    // Currently working on it - this is the frontier
+                    concept.computedState = storedState;
+                    concept.isFrontier = true;
+                    concept.inProgress = true;
+                    foundFrontier = true;
+                } else if (!foundFrontier) {
+                    // First non-completed = frontier (AVAILABLE)
+                    concept.computedState = 'AVAILABLE';
+                    concept.isFrontier = true;
+                    foundFrontier = true;
+                } else {
+                    // After the frontier = locked
+                    concept.computedState = 'LOCKED';
+                }
+            }
+        }
+
+        // Legacy wrapper for compatibility
+        function markFrontier(concepts, mastery) {
+            computeLinearStates(concepts, mastery);
+        }
+
+        // Check if a concept should be marked as frontier
+        function isFrontier(conceptId, masteryData) {
+            const concept = sortedConcepts.find(c => c.id === conceptId);
+            return concept?.isFrontier || false;
+        }
+
+        // Build floor HTML elements dynamically
+        function buildFloors(concepts, mastery) {
+            const tower = document.getElementById('towerView');
+            const spine = tower.querySelector('.spine');
+
+            // Remove existing floors (keep spine)
+            tower.querySelectorAll('.floor').forEach(f => f.remove());
+
+            // Show all concepts (up to 40 floors)
+            const visibleConcepts = concepts.slice(0, 40);
+
+            visibleConcepts.forEach((concept, index) => {
+                const conceptMastery = mastery[concept.id] || {};
+
+                // Use computed state from linear path logic
+                let state = concept.computedState || conceptMastery.state || 'LOCKED';
+
+                // Mark frontier with special state for styling
+                if (concept.isFrontier && !concept.inProgress) {
+                    state = 'FRONTIER';
+                }
+
+                const cssState = normalizeState(state);
+                const stateLabel = getStateLabel(state);
+                const levelNum = String(index + 1).padStart(2, '0');
+
+                // Calculate sub-topic progress from library structure and mastery data
+                const subtopics = concept.sub_topics || [];
+                const subTopicMastery = conceptMastery.sub_topics || {};
+                const completedSubtopics = subtopics.filter(st => {
+                    const stMastery = subTopicMastery[st.id] || {};
+                    // Check both old format (completed) and new format (state: COMPLETE)
+                    return stMastery.state === 'COMPLETE' || stMastery.completed === true;
+                }).length;
+
+                // Check if lesson exists for this concept
+                const conceptHasLesson = manifestData?.lessons?.[concept.id]?.sub_topics &&
+                                         Object.keys(manifestData.lessons[concept.id].sub_topics).length > 0;
+
+                // Build floor HTML
+                const floor = document.createElement('div');
+                floor.className = `floor ${cssState}`;
+                floor.dataset.concept = concept.id;
+                floor.dataset.state = cssState;
+
+                // Determine status text based on state and lesson availability
+                let statusText = stateLabel;
+                if (concept.inProgress) {
+                    // Currently learning - show progress
+                    statusText = 'In Progress';
+                } else if (cssState === 'frontier') {
+                    statusText = conceptHasLesson ? 'Start Lesson' : 'Create Lesson';
+                }
+
+                // Determine level label
+                let levelLabel = 'Level ' + levelNum;
+                if (concept.inProgress) {
+                    levelLabel = 'Current';
+                } else if (cssState === 'frontier') {
+                    levelLabel = 'Frontier';
+                }
+
+                floor.innerHTML = `
+                    <div class="floor-content">
+                        <div class="floor-level">${levelLabel}</div>
+                        <div class="floor-title">${concept.title}</div>
+                        <div class="floor-status">${statusText}</div>
+                        ${cssState !== 'locked' && cssState !== 'frontier' && subtopics.length > 0 ? `
+                            <div class="floor-subtopics">
+                                ${subtopics.map((_, i) => `
+                                    <div class="subtopic-dot ${i < completedSubtopics ? 'complete' : ''}"></div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+
+                // Add click handler
+                floor.addEventListener('click', () => handleFloorClick(floor));
+
+                tower.appendChild(floor);
+            });
+        }
+
+        // Handle floor click
+        function handleFloorClick(floor) {
+            const state = normalizeState(floor.dataset.state);
+            const concept = floor.dataset.concept;
+
+            if (state === 'locked') return;
+
+            currentConcept = concept;
+
+            // Check if lesson exists for this concept
+            const hasLesson = manifestData?.lessons?.[concept]?.sub_topics &&
+                              Object.keys(manifestData.lessons[concept].sub_topics).length > 0;
+
+            if ((state === 'frontier' || floor.classList.contains('frontier')) && !hasLesson) {
+                // Frontier with no lesson - show SCULPTOR protocol
+                showFrontierPanel(concept);
+            } else {
+                // Has lesson or in progress - show detail panel
+                showDetailPanel(concept, state, hasLesson);
+            }
+        }
+
+        // Update header progress count
+        function updateHeaderProgress(concepts, mastery) {
+            const total = concepts.length;
+            let operational = 0;
+
+            concepts.forEach(concept => {
+                if (mastery[concept.id]?.state === 'OPERATIONAL') {
+                    operational++;
+                }
+            });
+
+            const progressCount = document.getElementById('progressCount');
+            const totalCount = document.getElementById('totalCount');
+
+            if (progressCount) progressCount.textContent = operational;
+            if (totalCount) totalCount.textContent = total;
+        }
+
+        // Show loading state
+        function showLoadingState() {
+            const tower = document.getElementById('towerView');
+            if (tower) {
+                tower.style.opacity = '0.5';
+            }
+        }
+
+        // Hide loading state
+        function hideLoadingState() {
+            const tower = document.getElementById('towerView');
+            if (tower) {
+                tower.style.opacity = '1';
+            }
+        }
+
+        // Show error state
+        function showErrorState(message) {
+            const header = document.querySelector('.header-title');
+            if (header) {
+                header.textContent = message;
+                header.style.color = '#c45a5a';
+            }
+        }
+
+        // Check if user needs to begin their journey (no progress yet)
+        function checkNeedsBeginJourney(concepts, mastery) {
+            // If there's any concept that's not LOCKED, user has started
+            for (const concept of concepts) {
+                const state = mastery[concept.id]?.state;
+                if (state && state !== 'LOCKED') {
+                    return false; // User has progress
+                }
+            }
+            // All concepts are LOCKED (or undefined = LOCKED)
+            return true;
+        }
+
+        // Show the begin journey panel for new users
+        // ============================================
+        // END DATA LOADING
+        // ============================================
+
+        // Entrance animation - staggered reveal
+        function animateEntrance() {
+            const spine = document.querySelector('.spine');
+            const dynamicFloors = document.querySelectorAll('.floor');
+
+            // Start spine drawing
+            setTimeout(() => {
+                spine.classList.add('animate-in');
+            }, 100);
+
+            // Stagger floor animations
+            dynamicFloors.forEach((floor, index) => {
+                setTimeout(() => {
+                    floor.classList.add('animate-in');
+                }, 300 + (index * 100)); // 100ms stagger between each floor
+            });
+        }
+
+        // Initialize with data loading
+        async function start() {
+            const loaded = await loadJourneyData();
+            if (loaded) {
+                animateEntrance();
+            }
+        }
+
+        // Run initialization on page load
+        document.addEventListener('DOMContentLoaded', start);
+
+        // ============================================
+        // AUTO-SYNC - Refresh when data changes
+        // ============================================
+        if (typeof HubSync !== 'undefined') {
+            HubSync.onUpdate(({ student, library, manifest }) => {
+                // Update our local data
+                libraryData = library;
+                masteryData = student.mastery || {};
+                gapsData = student.gaps?.active || [];
+                manifestData = manifest;
+
+                // Extract nodes/edges
+                const nodes = libraryData.graph?.nodes || libraryData.nodes || [];
+                const edges = libraryData.graph?.edges || libraryData.edges || [];
+
+                // Rebuild
+                sortedConcepts = sortByPrerequisites(nodes, edges);
+                conceptData = buildConceptData(sortedConcepts, masteryData, libraryData);
+                markFrontier(sortedConcepts, masteryData);
+
+                // Rebuild floors (without animation)
+                buildFloors(sortedConcepts, masteryData);
+                document.querySelectorAll('.floor').forEach(f => f.classList.add('animate-in'));
+
+                // Update header
+                updateHeaderProgress(sortedConcepts, masteryData);
+
+                // If detail panel is open, refresh it
+                if (currentView === 'detail' && currentConcept) {
+                    const hasLesson = manifestData?.lessons?.[currentConcept]?.sub_topics &&
+                                      Object.keys(manifestData.lessons[currentConcept].sub_topics).length > 0;
+                    const state = masteryData[currentConcept]?.state || 'LOCKED';
+                    showDetailPanel(currentConcept, normalizeState(state), hasLesson);
+                }
+            });
+        }
+
+        // Tower shift function
+        function shiftTower(shift) {
+            if (shift) {
+                towerView.classList.add('shifted');
+            } else {
+                towerView.classList.remove('shifted');
+            }
+        }
+
+        // NOTE: Floor click handlers are now added dynamically in buildFloors()
+
+        // Show detail panel with tower shift
+        // Now fetches computed sub-topic state from API (single source of truth)
+        async function showDetailPanel(concept, state, hasLesson = false) {
+            const data = conceptData[concept];
+            const startBtn = document.getElementById('startLessonBtn');
+
+            // Fetch computed sub-topic status from API
+            let conceptStatus = null;
+            try {
+                const response = await fetch(`/api/concept/${concept}/status`);
+                if (response.ok) {
+                    conceptStatus = await response.json();
+                }
+            } catch (e) {
+                console.warn('Could not fetch concept status:', e);
+            }
+
+            if (!data) {
+                // Fallback for concepts without mock data
+                detailTitle.textContent = concept.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                detailStatus.textContent = state;
+                detailDesc.textContent = 'Concept details loading...';
+                subtopicList.innerHTML = '<div class="subtopic-item"><div class="subtopic-icon">1</div><div><div class="subtopic-name">Loading...</div></div></div>';
+            } else {
+                detailTitle.textContent = data.title;
+                detailStatus.textContent = data.status;
+                detailDesc.textContent = data.description;
+
+                // Use API response for sub-topics - API is single source of truth
+                if (!conceptStatus || !conceptStatus.sub_topics || conceptStatus.sub_topics.length === 0) {
+                    // API failed or no sub-topics - show message
+                    detailStatus.textContent = data.status;
+                    subtopicList.innerHTML = `
+                        <div class="subtopic-item locked">
+                            <div class="subtopic-icon">!</div>
+                            <div class="subtopic-info">
+                                <div class="subtopic-name">Could not load sub-topics</div>
+                                <div class="subtopic-dims">Check server connection</div>
+                            </div>
+                        </div>
+                    `;
+                    startBtn.textContent = 'Unavailable';
+                    startBtn.disabled = true;
+
+                    currentView = 'detail';
+                    detailPanel.classList.add('active');
+                    shiftTower(true);
+                    return;
+                }
+
+                const subTopicsToRender = conceptStatus.sub_topics;
+                const completedCount = conceptStatus.completed_sub_topics || 0;
+                const totalCount = conceptStatus.total_sub_topics || subTopicsToRender.length;
+
+                detailStatus.textContent = `${data.status} — ${completedCount}/${totalCount} Complete`;
+
+                // Separate regular sub-topics from remediations
+                const regularSubTopics = subTopicsToRender.filter(st => st.type !== 'remediation');
+                const remediationSubTopics = subTopicsToRender.filter(st => st.type === 'remediation');
+
+                // Render regular sub-topics
+                let html = regularSubTopics.map((st, i) => {
+                    // Determine icon and styling based on state
+                    // API returns: complete, available, create, locked
+                    const stState = st.state || (st.complete ? 'complete' : 'locked');
+                    let icon = i + 1;
+                    let stateClass = '';
+                    let actionHtml = '';
+
+                    if (stState === 'complete') {
+                        icon = '✓';
+                        stateClass = 'complete';
+                    } else if (stState === 'available') {
+                        stateClass = 'current';
+                    } else if (stState === 'create') {
+                        icon = '+';
+                        stateClass = 'create';
+                        actionHtml = `<button class="subtopic-create-btn" data-concept="${concept}" data-subtopic="${st.id}">Create Lesson</button>`;
+                    } else if (stState === 'locked') {
+                        stateClass = 'locked';
+                        icon = '🔒';
+                    }
+
+                    // Get display values - handle both API format and old format
+                    const stName = st.title || st.name || st.id;
+                    const stMoves = st.reasoning_moves_targeted?.map(m => getDimLabel(m)).join(', ') || st.dimensions_targeted?.join(', ') || '';
+                    const stFile = st.file || '';
+
+                    return `
+                        <div class="subtopic-item ${stateClass}"
+                             data-file="${stFile}"
+                             data-subtopic-id="${st.id}"
+                             data-state="${stState}">
+                            <div class="subtopic-icon">${icon}</div>
+                            <div class="subtopic-info">
+                                <div class="subtopic-name">${stName}</div>
+                                <div class="subtopic-dims">${stMoves}</div>
+                                ${actionHtml}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                // Render remediation sub-topics (if any)
+                if (remediationSubTopics.length > 0) {
+                    html += `<div class="detail-section-title" style="margin-top: 20px; margin-bottom: 10px;">Remediation Lessons</div>`;
+                    html += remediationSubTopics.map(st => {
+                        const stState = st.state || 'available';
+                        let icon = '⚡';
+                        let stateClass = 'remediation';
+
+                        if (stState === 'complete') {
+                            icon = '✓';
+                            stateClass = 'remediation complete';
+                        }
+
+                        const stName = st.title || st.id;
+                        const stMoves = st.reasoning_moves_targeted?.map(m => getDimLabel(m)).join(', ') || st.dimensions_targeted?.join(', ') || '';
+                        const stFile = st.file || '';
+
+                        return `
+                            <div class="subtopic-item ${stateClass}"
+                                 data-file="${stFile}"
+                                 data-subtopic-id="${st.id}"
+                                 data-state="${stState}"
+                                 data-type="remediation">
+                                <div class="subtopic-icon">${icon}</div>
+                                <div class="subtopic-info">
+                                    <div class="subtopic-name">${stName}</div>
+                                    <div class="subtopic-dims">${stMoves}</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+
+                subtopicList.innerHTML = html;
+
+                // Add click handlers to subtopic items with lessons
+                subtopicList.querySelectorAll('.subtopic-item[data-file]').forEach(item => {
+                    const file = item.dataset.file;
+                    const state = item.dataset.state;
+                    if (file && (state === 'complete' || state === 'available' || state === 'current')) {
+                        item.style.cursor = 'pointer';
+                        item.addEventListener('click', (e) => {
+                            // Don't navigate if clicking the create button
+                            if (e.target.classList.contains('subtopic-create-btn')) return;
+                            window.location.href = `/lessons/${file}`;
+                        });
+                    }
+                });
+
+                // Add click handlers to "Create Lesson" buttons
+                subtopicList.querySelectorAll('.subtopic-create-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const conceptId = btn.dataset.concept;
+                        const subtopicId = btn.dataset.subtopic;
+                        copyCreateLessonProtocol(conceptId, subtopicId);
+                    });
+                });
+            }
+
+            // Update button based on sub-topic states from API
+            if (conceptStatus) {
+                // Find first available or create sub-topic
+                const availableSt = conceptStatus.sub_topics.find(st => st.state === 'available');
+                const createSt = conceptStatus.sub_topics.find(st => st.state === 'create');
+                const allComplete = conceptStatus.sub_topics.every(st => st.state === 'complete');
+
+                if (allComplete) {
+                    startBtn.textContent = 'Completed';
+                    startBtn.dataset.lessonUrl = '';
+                    startBtn.disabled = true;
+                } else if (availableSt) {
+                    startBtn.textContent = 'Continue Learning';
+                    startBtn.dataset.lessonUrl = `/lessons/${availableSt.file}`;
+                    startBtn.disabled = false;
+                } else if (createSt) {
+                    // No lessons available - first one needs to be created
+                    // The sub-topic list will show the create button
+                    startBtn.textContent = 'Create Lesson First';
+                    startBtn.dataset.lessonUrl = '';
+                    startBtn.dataset.createConcept = concept;
+                    startBtn.dataset.createSubtopic = createSt.id;
+                    startBtn.disabled = false;
+                } else {
+                    startBtn.textContent = 'Locked';
+                    startBtn.dataset.lessonUrl = '';
+                    startBtn.disabled = true;
+                }
+            } else if (hasLesson) {
+                // Fallback if API failed
+                const subTopics = manifestData?.lessons?.[concept]?.sub_topics || {};
+                const firstSubTopic = Object.keys(subTopics)[0];
+                const lessonUrl = `/lessons/${concept}/${firstSubTopic}.html`;
+                startBtn.textContent = 'Start Lesson';
+                startBtn.dataset.lessonUrl = lessonUrl;
+                startBtn.disabled = false;
+            } else {
+                startBtn.textContent = 'No Lesson Available';
+                startBtn.dataset.lessonUrl = '';
+                startBtn.disabled = true;
+            }
+
+            // Update scores section (reasoning moves or legacy dimensions)
+            const conceptMastery = masteryData[concept] || {};
+            const reasoningScores = conceptMastery.reasoning_scores || {};
+            const hasReasoningScores = Object.values(reasoningScores).some(v => v !== null);
+            const dims = hasReasoningScores ? reasoningScores : (conceptMastery.legacy_dimension_scores || conceptMastery.dimension_scores || conceptMastery.dimensions || {});
+            const dimensionsSection = document.getElementById('dimensionsSection');
+            const dimensionsList = document.getElementById('dimensionsList');
+
+            // Show all reasoning moves from config (not just scored ones)
+            const hasRM = CONFIG?.reasoning_moves && CONFIG?.reasoning_move_display;
+            const dimOrder = hasRM ? CONFIG.reasoning_moves : Object.keys(dims);
+            const dimDisplay = hasRM ? CONFIG.reasoning_move_display : {};
+
+            if (dimOrder.length > 0 && (hasReasoningScores || Object.keys(dims).length > 0)) {
+                dimensionsSection.style.display = 'block';
+                dimensionsList.innerHTML = dimOrder.map(dimId => {
+                    const rawValue = dims[dimId];
+                    const untested = rawValue === null || rawValue === undefined;
+                    const value = untested ? 0 : rawValue;
+                    const pct = Math.round(value * 100);
+                    const isLow = pct > 0 && pct < 50;
+                    const dd = dimDisplay[dimId];
+                    const label = dd?.label || getDimLabel(dimId);
+                    const icon = dd?.icon || '';
+                    return `
+                        <div class="dimension-row ${untested ? 'untested' : ''}">
+                            ${icon ? `<div class="dimension-icon">${icon}</div>` : ''}
+                            <div class="dimension-label">${label}</div>
+                            <div class="dimension-bar">
+                                <div class="dimension-fill ${isLow ? 'low' : ''}" style="width: ${pct}%"></div>
+                            </div>
+                            <div class="dimension-value ${isLow ? 'low' : ''}">${untested ? '—' : pct + '%'}</div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                dimensionsSection.style.display = 'none';
+            }
+
+            // Check for gaps and show remediation options
+            const gapAlertSection = document.getElementById('gapAlertSection');
+            const gapAlertText = document.getElementById('gapAlertText');
+            const remediationBtn = document.getElementById('remediationBtn');
+            const conceptGaps = gapsData.filter(gap => gap.concept === concept);
+
+            if (conceptGaps.length > 0) {
+                gapAlertSection.style.display = 'block';
+
+                // Build gap alert text
+                const gapHtml = conceptGaps.map(gap => {
+                    const gapTarget = gap.reasoning_move || gap.dimension;
+                    const dimLabel = getDimLabel(gapTarget);
+                    const pct = Math.round((gap.score || 0) * 100);
+                    return `<span class="gap-dimension">${dimLabel} ${pct}%</span>`;
+                }).join('');
+
+                const evidence = conceptGaps[0].evidence || 'Score below threshold';
+                const intervention = conceptGaps[0].recommended_intervention || 'Targeted practice needed';
+
+                gapAlertText.innerHTML = `
+                    ${gapHtml}<br><br>
+                    <strong>Evidence:</strong> ${evidence}<br>
+                    <strong>Recommended:</strong> ${intervention}
+                `;
+
+                // Store the gap for the remediation protocol
+                currentGap = conceptGaps[0];
+
+                // Check if a remediation lesson already exists for this gap
+                const gap = conceptGaps[0];
+                const subTopics = manifestData?.lessons?.[concept]?.sub_topics || {};
+                let remediationLesson = null;
+
+                // Find the LATEST remediation lesson targeting this gap
+                // (don't break early — with versioned filenames there may be multiple)
+                for (const [stId, stData] of Object.entries(subTopics)) {
+                    if (stData.type === 'remediation' && stData.targets_gap === gap.id) {
+                        remediationLesson = { id: stId, ...stData };
+                    }
+                }
+
+                // Tri-state remediation button logic
+                // Priority: in_progress attempt > failed-only attempts > resolved > no attempt
+                const gapAttempts = gap.remediation_attempts || [];
+                const hasInProgressAttempt = gapAttempts.some(a => a.status === 'in_progress');
+                const hasFailedAttempt = gapAttempts.some(a => a.status === 'failed');
+                const attemptCount = gapAttempts.length;
+
+                if (gap.status === 'resolved') {
+                    // Gap resolved — hide remediation controls
+                    remediationBtn.style.display = 'none';
+                } else if (hasInProgressAttempt && remediationLesson) {
+                    // Current attempt is in progress — show continue button only
+                    const lessonUrl = `/lessons/${remediationLesson.file}`;
+                    startBtn.textContent = 'Continue Remediation';
+                    startBtn.dataset.lessonUrl = lessonUrl;
+                    startBtn.disabled = false;
+                    remediationBtn.style.display = 'none';
+                } else if (hasFailedAttempt) {
+                    // All attempts failed, no in_progress — show retry button
+                    remediationBtn.style.display = 'block';
+                    remediationBtn.textContent = `Retry Remediation (Attempt #${attemptCount + 1})`;
+                } else {
+                    // No remediation yet — show create button
+                    remediationBtn.style.display = 'block';
+                    remediationBtn.textContent = 'Create Remediation';
+                }
+            } else {
+                gapAlertSection.style.display = 'none';
+                remediationBtn.style.display = 'none';
+                currentGap = null;
+            }
+
+            currentView = 'detail';
+            detailPanel.classList.add('active');
+            shiftTower(true);
+        }
+
+        // Show remediation panel
+        function showRemediationPanel(gap) {
+            const protocol = document.getElementById('remediationProtocol');
+            const gapTarget = gap.reasoning_move || gap.dimension;
+            const targetLabel = getDimLabel(gapTarget);
+            const targetType = gap.reasoning_move ? 'REASONING MOVE' : 'DIMENSION';
+
+            // Build attempt history and escalation info
+            const gapAttempts = gap.remediation_attempts || [];
+            const attemptNumber = gapAttempts.length + 1;
+
+            let escalationTier, escalationLabel, escalationInstructions;
+            if (attemptNumber <= 1) {
+                escalationTier = 'standard';
+                escalationLabel = 'Different Approach';
+                escalationInstructions = 'Use different examples and analogies than the original lesson. Same depth.';
+            } else if (attemptNumber === 2) {
+                escalationTier = 'deeper_scaffolding';
+                escalationLabel = 'Deeper Scaffolding';
+                escalationInstructions = 'Break the reasoning move into sub-steps. Start with concrete physical intuition before any abstraction. Use the student\'s detected patterns to find new anchors.';
+            } else {
+                escalationTier = 'sensei_dialogue';
+                escalationLabel = 'Sensei Dialogue First';
+                escalationInstructions = 'DO NOT create a lesson yet. SENSEI tutoring dialogue should happen first to identify the specific confusion. Then create a targeted lesson based on what Sensei discovers.';
+            }
+
+            // Build prior attempt summary
+            let priorAttemptsText = 'None';
+            if (gapAttempts.length > 0) {
+                priorAttemptsText = gapAttempts.map((a, i) =>
+                    `  Attempt ${i + 1}: score ${Math.round((a.score || 0) * 100)}% — ${a.status || 'unknown'} (${a.date || 'unknown date'})`
+                ).join('\n');
+            }
+
+            protocol.innerHTML = `<span class="label">[SCULPTOR]</span> PROTOCOL — ${attemptNumber > 1 ? 'RETRY' : 'CREATE'} REMEDIATION LESSON
+
+<span class="label">TYPE:</span> REMEDIATION (not standard lesson)
+<span class="label">CONCEPT:</span> ${gap.concept}
+<span class="label">GAP ID:</span> ${gap.id}
+<span class="label">${targetType}:</span> ${targetLabel} (score: ${Math.round((gap.score || 0) * 100)}%)
+<span class="label">ATTEMPT:</span> #${attemptNumber}
+
+<span class="label">ESCALATION TIER:</span> ${escalationLabel.toUpperCase()}
+${escalationInstructions}
+${attemptNumber >= 3 ? '\n⚠ SENSEI DIALOGUE RECOMMENDED BEFORE NEW LESSON' : ''}
+
+<span class="label">PRIOR ATTEMPTS:</span>
+${priorAttemptsText}
+
+<span class="label">GAP DETAILS:</span>
+Evidence: ${gap.evidence || 'Score below threshold'}
+Intervention: ${gap.recommended_intervention || 'Targeted practice needed'}
+
+<span class="label">EXECUTE:</span>
+1. Read SCULPTOR.md for creation rules (see REMEDIATION ESCALATION section)
+2. Run: python -m librarian workshop context ${gap.concept} --type remediation --gap-id ${gap.id}
+3. Create FOCUSED lesson targeting ONLY the ${targetLabel} ${targetType.toLowerCase()}
+4. Follow escalation tier "${escalationTier}" strategy
+5. Run: python -m librarian inspector validate &lt;file&gt; ${gap.concept} --type remediation
+6. Run: python -m librarian workshop deploy &lt;file&gt; ${gap.concept} --type remediation --gap-id ${gap.id}
+
+<span class="label">REQUIREMENTS:</span>
+□ Lesson MUST focus on ${targetLabel}
+□ Scaffold from simpler → complex
+□ Use DIFFERENT approach than ${attemptNumber > 1 ? 'ALL prior attempts' : 'original lesson'}
+□ Gates test ONLY the gap target
+□ Shorter than standard lesson (focused practice)
+□ Gap resolution threshold: >= 0.90
+
+<span class="label">CONFIRM:</span>
+□ Remediation file created at lessons/${gap.concept}/
+□ Manifest updated with type: "remediation"
+□ Gap status updated to "in_remediation" in student.json`;
+
+            currentView = 'remediation';
+            remediationPanel.classList.add('active');
+        }
+
+        // Show frontier panel (no tower shift - full screen takeover)
+        async function showFrontierPanel(concept, subTopic = null) {
+            // Get first sub-topic if not provided
+            let subtopicId = subTopic || null;
+            if (!subTopic) {
+                try {
+                    const response = await fetch(`/api/concept/${concept}/status`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.sub_topics && data.sub_topics.length > 0) {
+                            // Find first sub-topic that needs creation
+                            const needsCreate = data.sub_topics.find(st => st.state === 'create');
+                            subtopicId = needsCreate ? needsCreate.id : data.sub_topics[0].id;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Could not fetch sub-topics for frontier panel:', e);
+                }
+            }
+
+            // Update protocol with CLI commands
+            const protocol = document.getElementById('frontierProtocol');
+            const stLabel = subtopicId || '(run: python -m librarian subtopic next ' + concept + ')';
+            const stArg = subtopicId ? ` --sub-topic ${subtopicId}` : '';
+            const stFile = subtopicId ? `lessons/${concept}/${subtopicId}.html` : `lessons/${concept}/<sub_topic>.html`;
+            protocol.innerHTML = `<span class="label">[SCULPTOR]</span> PROTOCOL — CREATE LESSON
+
+<span class="label">CONCEPT:</span> ${concept}
+<span class="label">SUB-TOPIC:</span> ${stLabel}
+<span class="label">PREREQUISITES:</span> Check library.json for required concepts
+
+<span class="label">EXECUTE:</span>
+1. Read SCULPTOR.md for creation rules
+2. Run: python -m librarian workshop context ${concept}${stArg}
+3. Create lesson following COMMISSION.md structure
+4. Run: python -m librarian inspector validate &lt;file&gt; ${concept} --type lesson
+5. Run: python -m librarian workshop deploy &lt;file&gt; ${concept}${stArg}
+
+<span class="label">CONFIRM:</span>
+□ Lesson file created at ${stFile}
+□ Manifest updated
+□ State set to AVAILABLE`;
+
+            currentView = 'frontier';
+            frontierPanel.classList.add('active');
+        }
+
+        // Back handlers
+        detailBack.addEventListener('click', () => {
+            detailPanel.classList.remove('active');
+            shiftTower(false);
+            currentView = 'tower';
+        });
+
+        frontierBack.addEventListener('click', () => {
+            frontierPanel.classList.remove('active');
+            currentView = 'tower';
+        });
+
+        // Remediation panel back
+        document.getElementById('remediationBack').addEventListener('click', () => {
+            remediationPanel.classList.remove('active');
+            currentView = 'detail';
+        });
+
+        // Remediation button click - show remediation panel
+        document.getElementById('remediationBtn').addEventListener('click', () => {
+            if (currentGap) {
+                showRemediationPanel(currentGap);
+            }
+        });
+
+        // Copy remediation protocol button
+        document.getElementById('copyRemediationBtn').addEventListener('click', () => {
+            const protocol = document.getElementById('remediationProtocol').textContent;
+            navigator.clipboard.writeText(protocol).then(() => {
+                const btn = document.getElementById('copyRemediationBtn');
+                btn.textContent = 'Copied!';
+                setTimeout(() => {
+                    btn.textContent = 'Copy Protocol';
+                }, 2000);
+            });
+        });
+
+        // Copy protocol button (frontier panel)
+        document.getElementById('copyProtocolBtn').addEventListener('click', () => {
+            const protocol = document.getElementById('frontierProtocol').textContent;
+            navigator.clipboard.writeText(protocol).then(() => {
+                const btn = document.getElementById('copyProtocolBtn');
+                btn.textContent = 'Copied!';
+                setTimeout(() => {
+                    btn.textContent = 'Copy Protocol';
+                }, 2000);
+            });
+        });
+
+        // Start lesson button
+        document.getElementById('startLessonBtn').addEventListener('click', () => {
+            const btn = document.getElementById('startLessonBtn');
+            const lessonUrl = btn.dataset.lessonUrl;
+
+            if (lessonUrl) {
+                // Navigate to lesson
+                window.location.href = lessonUrl;
+            } else if (btn.dataset.createConcept && btn.dataset.createSubtopic) {
+                // Copy create protocol
+                copyCreateLessonProtocol(btn.dataset.createConcept, btn.dataset.createSubtopic);
+            }
+        });
+
+        // Back to courtyard with transition
+        document.getElementById('backBtn').addEventListener('click', (e) => {
+            e.preventDefault();
+            transitionOverlay.classList.add('active');
+            setTimeout(() => {
+                window.location.href = '../../courtyard.html';
+            }, 400);
+        });
+
+        // Copy "Create Lesson" protocol to clipboard
+        function copyCreateLessonProtocol(conceptId, subtopicId) {
+            const protocol = `[SCULPTOR] PROTOCOL — CREATE LESSON
+
+CONCEPT: ${conceptId}
+SUB-TOPIC: ${subtopicId}
+PREREQUISITES: Check library.json for required concepts
+
+EXECUTE:
+1. Read SCULPTOR.md for creation rules
+2. Run: python -m librarian workshop context ${conceptId} --sub-topic ${subtopicId}
+3. Create lesson following COMMISSION.md structure
+4. Run: python -m librarian inspector validate <file> ${conceptId} --type lesson
+5. Run: python -m librarian workshop deploy <file> ${conceptId} --sub-topic ${subtopicId}
+
+CONFIRM:
+□ Lesson file created at lessons/${conceptId}/${subtopicId}.html
+□ Manifest updated
+□ State set to AVAILABLE`;
+
+            navigator.clipboard.writeText(protocol).then(() => {
+                // Find the button and update it
+                const btn = document.querySelector(`.subtopic-create-btn[data-subtopic="${subtopicId}"]`);
+                if (btn) {
+                    btn.textContent = 'Copied!';
+                    btn.style.background = 'var(--success)';
+                    setTimeout(() => {
+                        btn.textContent = 'Create Lesson';
+                        btn.style.background = '';
+                    }, 2000);
+                }
+            }).catch(err => {
+                console.error('Failed to copy protocol:', err);
+                alert('Failed to copy. Protocol:\n\n' + protocol);
+            });
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (currentView === 'detail') {
+                    detailPanel.classList.remove('active');
+                    shiftTower(false);
+                    currentView = 'tower';
+                } else if (currentView === 'frontier') {
+                    frontierPanel.classList.remove('active');
+                    currentView = 'tower';
+                } else if (currentView === 'remediation') {
+                    remediationPanel.classList.remove('active');
+                    currentView = 'detail';
+                }
+            }
+        });
+    </script>
+</body>
+</html>

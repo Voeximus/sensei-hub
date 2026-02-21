@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chronicle - Layer Progress</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #08090c;
+            --bg-secondary: #0c0e12;
+            --bg-tertiary: #12151a;
+            --accent: #c4a35a;
+            --accent-glow: rgba(196, 163, 90, 0.3);
+            --accent-dim: rgba(196, 163, 90, 0.12);
+            --text-primary: #f0eeea;
+            --text-secondary: #b8b4ac;
+            --text-muted: #8a857c;
+            --text-dim: #5a5650;
+            --success: #5a8c6a;
+            --success-glow: rgba(90, 140, 106, 0.3);
+            --info: #5a8cc4;
+            --info-glow: rgba(90, 140, 196, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-void);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background Effects */
+        .grid-bg {
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(196, 163, 90, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(196, 163, 90, 0.06) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            animation: gridPulse 8s ease-in-out infinite;
+        }
+
+        @keyframes gridPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .corner-glow {
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            top: -250px;
+            left: -250px;
+            background: radial-gradient(circle, rgba(196, 163, 90, 0.15) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .corner-glow-2 {
+            position: fixed;
+            width: 500px;
+            height: 500px;
+            bottom: -200px;
+            right: -200px;
+            background: radial-gradient(circle, rgba(90, 140, 106, 0.12) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        /* Horizontal layer strata */
+        .layer-strata {
+            position: fixed;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(196, 163, 90, 0.08), transparent);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .strata-1 { top: 25%; animation: strata-glow 8s ease-in-out infinite; }
+        .strata-2 { top: 50%; animation: strata-glow 8s ease-in-out infinite 2s; }
+        .strata-3 { top: 75%; animation: strata-glow 8s ease-in-out infinite 4s; }
+
+        @keyframes strata-glow {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.8; }
+        }
+
+        /* Ascending arrows */
+        .ascending-arrows {
+            position: fixed;
+            left: 4%;
+            top: 35%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.1;
+        }
+
+        .arrow-up {
+            width: 16px;
+            height: 16px;
+            border-left: 2px solid var(--accent);
+            border-top: 2px solid var(--accent);
+            transform: rotate(45deg);
+            margin-bottom: 12px;
+            animation: arrow-float 3s ease-in-out infinite;
+        }
+
+        .arrow-up:nth-child(1) { animation-delay: 0s; opacity: 0.5; }
+        .arrow-up:nth-child(2) { animation-delay: 0.2s; opacity: 0.7; }
+        .arrow-up:nth-child(3) { animation-delay: 0.4s; opacity: 1; }
+
+        @keyframes arrow-float {
+            0%, 100% { transform: rotate(45deg) translateY(0); }
+            50% { transform: rotate(45deg) translateY(-6px); }
+        }
+
+        /* Progress indicators */
+        .progress-dot {
+            position: fixed;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+            animation: dot-climb 10s ease-in-out infinite;
+        }
+
+        .dot-1 { left: 4%; background: var(--accent); animation-delay: 0s; }
+        .dot-2 { right: 5%; background: var(--success); animation-delay: 3s; }
+
+        @keyframes dot-climb {
+            0%, 100% { top: 75%; opacity: 0.1; }
+            50% { top: 25%; opacity: 0.25; }
+        }
+
+        /* Layer number watermarks */
+        .layer-watermark {
+            position: fixed;
+            font-size: 120px;
+            font-weight: 700;
+            color: var(--accent);
+            opacity: 0.025;
+            pointer-events: none;
+            z-index: 0;
+            line-height: 1;
+        }
+
+        .watermark-1 { top: 12%; right: 8%; }
+        .watermark-2 { bottom: 25%; left: 6%; }
+
+        /* Floating particles */
+        .particles {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: var(--accent);
+            border-radius: 50%;
+            opacity: 0.5;
+            box-shadow: 0 0 6px var(--accent);
+            animation: particleFloat 20s linear infinite;
+        }
+
+        @keyframes particleFloat {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.5; }
+            90% { opacity: 0.5; }
+            100% { transform: translateY(-100px) rotate(720deg); opacity: 0; }
+        }
+
+        /* Layer connection lines - background decoration */
+        .layer-connections {
+            position: fixed;
+            left: 80px;
+            top: 200px;
+            bottom: 100px;
+            width: 2px;
+            pointer-events: none;
+        }
+
+        .connection-line {
+            position: absolute;
+            left: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--accent), var(--text-dim));
+            opacity: 0.2;
+        }
+
+        .connection-pulse {
+            position: absolute;
+            left: -4px;
+            width: 10px;
+            height: 10px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: connectionPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes connectionPulse {
+            0%, 100% { transform: translateY(0); opacity: 0.3; }
+            50% { transform: translateY(100px); opacity: 0.8; }
+        }
+
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 50px;
+            background: linear-gradient(to bottom, var(--bg-void) 60%, transparent);
+            z-index: 100;
+        }
+
+        .header-back {
+            color: var(--accent);
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            opacity: 0;
+            animation: fadeSlideIn 0.6s ease forwards;
+        }
+
+        .header-back:hover {
+            text-shadow: 0 0 20px var(--accent-glow);
+            transform: translateX(-5px);
+        }
+
+        .header-center {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            opacity: 0;
+            animation: fadeSlideDown 0.8s ease 0.2s forwards;
+        }
+
+        .header-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            color: var(--accent);
+            text-shadow: 0 0 30px var(--accent-glow);
+        }
+
+        .header-subtitle {
+            font-size: 10px;
+            letter-spacing: 3px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* View Tabs */
+        .view-tabs {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            opacity: 0;
+            animation: fadeSlideIn 0.6s ease 0.4s forwards;
+        }
+
+        .view-tab {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: transparent;
+            border: 1px solid var(--text-dim);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .view-tab:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-dim);
+        }
+
+        .view-tab.active {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-dim);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .view-tab-icon {
+            font-size: 14px;
+            transition: transform 0.3s ease;
+        }
+
+        .view-tab:hover .view-tab-icon {
+            transform: scale(1.2);
+        }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes fadeSlideDown {
+            from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        /* Main Layout */
+        .main-container {
+            padding: 100px 50px 50px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Overall progress */
+        .overall-progress {
+            display: flex;
+            align-items: center;
+            gap: 50px;
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 35px 50px;
+            margin-bottom: 50px;
+            border: 1px solid var(--text-dim);
+            opacity: 0;
+            transform: translateY(30px);
+            animation: sectionReveal 0.8s ease 0.3s forwards;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .overall-progress::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--success), var(--accent), var(--info));
+            opacity: 0.5;
+        }
+
+        @keyframes sectionReveal {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .progress-ring {
+            width: 140px;
+            height: 140px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .progress-ring svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .progress-ring-bg {
+            fill: none;
+            stroke: var(--text-dim);
+            stroke-width: 10;
+        }
+
+        .progress-ring-fill {
+            fill: none;
+            stroke: url(#progressGradient);
+            stroke-width: 10;
+            stroke-linecap: round;
+            stroke-dasharray: 377;
+            stroke-dashoffset: 377; /* 377 = 0%, 0 = 100% - set dynamically by JS */
+            filter: drop-shadow(0 0 10px var(--accent-glow));
+            transition: stroke-dashoffset 1.5s ease;
+        }
+
+        /* Animation removed - stroke-dashoffset now controlled by JavaScript */
+
+        .progress-ring-value {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .progress-ring-percent {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--accent);
+            display: block;
+            opacity: 0;
+            animation: valuePop 0.6s ease 2.5s forwards;
+        }
+
+        .progress-ring-label {
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        @keyframes valuePop {
+            0% { opacity: 0; transform: scale(0.5); }
+            50% { transform: scale(1.1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .progress-info {
+            flex: 1;
+        }
+
+        .progress-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            opacity: 0;
+            animation: fadeSlideRight 0.6s ease 0.6s forwards;
+        }
+
+        @keyframes fadeSlideRight {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .progress-subtitle {
+            font-size: 15px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            opacity: 0;
+            animation: fadeSlideRight 0.6s ease 0.7s forwards;
+        }
+
+        .progress-subtitle strong {
+            color: var(--accent);
+        }
+
+        .progress-stats {
+            display: flex;
+            gap: 35px;
+            opacity: 0;
+            animation: fadeSlideRight 0.6s ease 0.8s forwards;
+        }
+
+        .progress-stat {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 15px;
+            background: var(--bg-tertiary);
+            border-radius: 10px;
+            border: 1px solid transparent;
+            transition: all 0.3s ease;
+            cursor: default;
+        }
+
+        .progress-stat:hover {
+            border-color: var(--text-dim);
+            transform: translateY(-2px);
+        }
+
+        .stat-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: dotPulse 2s ease-in-out infinite;
+        }
+
+        .stat-dot.operational {
+            background: var(--success);
+            box-shadow: 0 0 10px var(--success-glow);
+        }
+        .stat-dot.testing {
+            background: var(--accent);
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+        .stat-dot.learning {
+            background: var(--info);
+            box-shadow: 0 0 10px var(--info-glow);
+        }
+        .stat-dot.available {
+            background: var(--text-dim);
+        }
+
+        @keyframes dotPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .stat-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .stat-text strong {
+            color: var(--text-primary);
+            font-size: 16px;
+        }
+
+        /* Layers */
+        .layers-container {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .layer-section {
+            background: var(--bg-secondary);
+            border-radius: 18px;
+            overflow: hidden;
+            border: 1px solid var(--text-dim);
+            opacity: 0;
+            transform: translateY(40px);
+            animation: layerReveal 0.7s ease forwards;
+            transition: all 0.4s ease;
+        }
+
+        .layer-section:nth-child(1) { animation-delay: 0.5s; }
+        .layer-section:nth-child(2) { animation-delay: 0.7s; }
+        .layer-section:nth-child(3) { animation-delay: 0.9s; }
+        .layer-section:nth-child(4) { animation-delay: 1.1s; }
+
+        @keyframes layerReveal {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .layer-section:hover {
+            border-color: var(--accent-dim);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .layer-section.complete {
+            border-color: rgba(90, 140, 106, 0.3);
+        }
+
+        .layer-section.complete:hover {
+            border-color: var(--success);
+        }
+
+        .layer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 25px 35px;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--text-dim);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .layer-header::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0%;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent), transparent);
+            transition: width 0.6s ease;
+        }
+
+        .layer-section:hover .layer-header::before {
+            width: 100%;
+        }
+
+        .layer-title {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .layer-number {
+            font-size: 40px;
+            font-weight: 700;
+            color: var(--accent);
+            line-height: 1;
+            text-shadow: 0 0 30px var(--accent-glow);
+            transition: all 0.3s ease;
+        }
+
+        .layer-section:hover .layer-number {
+            transform: scale(1.1);
+            text-shadow: 0 0 50px var(--accent-glow);
+        }
+
+        .layer-section.complete .layer-number {
+            color: var(--success);
+            text-shadow: 0 0 30px var(--success-glow);
+        }
+
+        .layer-name-container {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .layer-name {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .layer-description {
+            font-size: 12px;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+        }
+
+        .layer-progress {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .layer-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(90, 140, 106, 0.15);
+            border: 1px solid rgba(90, 140, 106, 0.3);
+            border-radius: 25px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: var(--success);
+            text-transform: uppercase;
+            animation: badgePulse 2s ease-in-out infinite;
+        }
+
+        @keyframes badgePulse {
+            0%, 100% { box-shadow: 0 0 0 transparent; }
+            50% { box-shadow: 0 0 20px var(--success-glow); }
+        }
+
+        .layer-bar {
+            width: 180px;
+            height: 8px;
+            background: var(--bg-void);
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid var(--text-dim);
+        }
+
+        .layer-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), #d4b86a);
+            border-radius: 3px;
+            width: 0%;
+            transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 10px var(--accent-glow);
+            position: relative;
+        }
+
+        .layer-bar-fill::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 30px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4));
+            animation: barShimmer 2s ease-in-out infinite;
+        }
+
+        @keyframes barShimmer {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        .layer-bar-fill.complete {
+            background: linear-gradient(90deg, var(--success), #6aac7a);
+        }
+
+        .layer-percent {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent);
+            width: 55px;
+            text-align: right;
+            opacity: 0;
+            animation: percentReveal 0.5s ease forwards;
+        }
+
+        .layer-section:nth-child(1) .layer-percent { animation-delay: 2s; }
+        .layer-section:nth-child(2) .layer-percent { animation-delay: 2.2s; }
+        .layer-section:nth-child(3) .layer-percent { animation-delay: 2.4s; }
+
+        @keyframes percentReveal {
+            from { opacity: 0; transform: translateX(10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .layer-percent.complete {
+            color: var(--success);
+        }
+
+        .layer-percent.locked {
+            color: var(--text-dim);
+        }
+
+        /* Concepts grid */
+        .concepts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 18px;
+            padding: 30px 35px;
+        }
+
+        .concept-tile {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--text-dim);
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(20px) scale(0.95);
+            animation: tileReveal 0.5s ease forwards;
+        }
+
+        .concept-tile:nth-child(1) { animation-delay: 1.2s; }
+        .concept-tile:nth-child(2) { animation-delay: 1.3s; }
+        .concept-tile:nth-child(3) { animation-delay: 1.4s; }
+        .concept-tile:nth-child(4) { animation-delay: 1.5s; }
+        .concept-tile:nth-child(5) { animation-delay: 1.6s; }
+
+        @keyframes tileReveal {
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .concept-tile::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 0%, currentColor, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .concept-tile:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .concept-tile:hover::before {
+            opacity: 0.1;
+        }
+
+        .concept-tile.operational {
+            border-left: 4px solid var(--success);
+            color: var(--success);
+        }
+
+        .concept-tile.operational:hover {
+            border-color: var(--success);
+            box-shadow: 0 15px 40px rgba(90, 140, 106, 0.2);
+        }
+
+        .concept-tile.testing {
+            border-left: 4px solid var(--accent);
+            color: var(--accent);
+        }
+
+        .concept-tile.testing:hover {
+            border-color: var(--accent);
+            box-shadow: 0 15px 40px rgba(196, 163, 90, 0.2);
+        }
+
+        .concept-tile.learning {
+            border-left: 4px solid var(--info);
+            color: var(--info);
+        }
+
+        .concept-tile.learning:hover {
+            border-color: var(--info);
+            box-shadow: 0 15px 40px rgba(90, 140, 196, 0.2);
+        }
+
+        .concept-tile.available {
+            opacity: 0.7;
+            border-left: 4px solid var(--text-dim);
+            color: var(--text-dim);
+        }
+
+        .concept-tile.available:hover {
+            opacity: 1;
+        }
+
+        .concept-tile.locked {
+            opacity: 0.35;
+            pointer-events: none;
+            filter: grayscale(0.5);
+        }
+
+        .concept-tile-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .concept-tile-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .concept-tile-icon {
+            font-size: 18px;
+            transition: all 0.3s ease;
+        }
+
+        .concept-tile:hover .concept-tile-icon {
+            transform: scale(1.2);
+        }
+
+        .concept-tile.operational .concept-tile-icon { color: var(--success); }
+        .concept-tile.testing .concept-tile-icon { color: var(--accent); }
+        .concept-tile.learning .concept-tile-icon { color: var(--info); }
+        .concept-tile.available .concept-tile-icon { color: var(--text-dim); }
+        .concept-tile.locked .concept-tile-icon { color: var(--text-dim); }
+
+        .concept-tile-progress {
+            height: 4px;
+            background: var(--bg-void);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .concept-tile-progress-fill {
+            height: 100%;
+            border-radius: 2px;
+            width: 0%;
+            transition: width 1s ease;
+        }
+
+        .concept-tile.operational .concept-tile-progress-fill {
+            background: var(--success);
+            width: 100%;
+        }
+
+        .concept-tile.testing .concept-tile-progress-fill {
+            background: var(--accent);
+        }
+
+        .concept-tile.learning .concept-tile-progress-fill {
+            background: var(--info);
+        }
+
+        /* Concept status indicator */
+        .concept-status {
+            font-size: 9px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-pulse {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            animation: statusPulse 1.5s ease-in-out infinite;
+        }
+
+        .concept-tile.operational .status-pulse { background: var(--success); }
+        .concept-tile.testing .status-pulse { background: var(--accent); }
+        .concept-tile.learning .status-pulse { background: var(--info); }
+
+        @keyframes statusPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.5); }
+        }
+
+        /* Trial Label */
+        .trial-label {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            opacity: 0;
+            animation: fadeIn 1s ease 2s forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .overall-progress {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .progress-stats {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .layer-header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+
+            .layer-title {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="grid-bg"></div>
+    <div class="corner-glow"></div>
+    <div class="corner-glow-2"></div>
+
+    <!-- Layers themed background -->
+
+    <!-- Horizontal strata lines -->
+    <div class="layer-strata strata-1"></div>
+    <div class="layer-strata strata-2"></div>
+    <div class="layer-strata strata-3"></div>
+
+    <!-- Ascending arrows -->
+    <div class="ascending-arrows">
+        <div class="arrow-up"></div>
+        <div class="arrow-up"></div>
+        <div class="arrow-up"></div>
+    </div>
+
+    <!-- Progress climbing dots -->
+    <div class="progress-dot dot-1"></div>
+    <div class="progress-dot dot-2"></div>
+
+    <!-- Layer number watermarks -->
+    <div class="layer-watermark watermark-1">01</div>
+    <div class="layer-watermark watermark-2">02</div>
+
+    <!-- Floating particles -->
+    <div class="particles" id="particles"></div>
+
+    <!-- Layer connections decoration -->
+    <div class="layer-connections">
+        <div class="connection-line" style="top: 0; height: 100%;"></div>
+        <div class="connection-pulse" style="top: 0;"></div>
+        <div class="connection-pulse" style="top: 30%; animation-delay: 1s;"></div>
+        <div class="connection-pulse" style="top: 60%; animation-delay: 2s;"></div>
+    </div>
+
+    <header class="header">
+        <a href="../../../courtyard.html" class="header-back">← COURTYARD</a>
+        <div class="header-center">
+            <div class="header-title">Chronicle</div>
+            <div class="header-subtitle">Layer Progress</div>
+        </div>
+        <div class="view-tabs">
+            <a href="../index.html" class="view-tab">
+                <span class="view-tab-icon">◉</span>
+                <span>Timeline</span>
+            </a>
+            <a href="dimensions.html" class="view-tab">
+                <span class="view-tab-icon">◈</span>
+                <span>Dimensions</span>
+            </a>
+            <a href="layers.html" class="view-tab active">
+                <span class="view-tab-icon">▤</span>
+                <span>Layers</span>
+            </a>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Overall Progress -->
+        <div class="overall-progress">
+            <div class="progress-ring">
+                <svg viewBox="0 0 140 140">
+                    <defs>
+                        <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" style="stop-color: #5a8c6a" />
+                            <stop offset="50%" style="stop-color: #c4a35a" />
+                            <stop offset="100%" style="stop-color: #5a8cc4" />
+                        </linearGradient>
+                    </defs>
+                    <circle class="progress-ring-bg" cx="70" cy="70" r="60" />
+                    <circle class="progress-ring-fill" cx="70" cy="70" r="60" />
+                </svg>
+                <div class="progress-ring-value">
+                    <span class="progress-ring-percent" id="progressPercent">0%</span>
+                    <span class="progress-ring-label">Complete</span>
+                </div>
+            </div>
+            <div class="progress-info">
+                <div class="progress-title">Journey Progress</div>
+                <div class="progress-subtitle">Loading...</div>
+                <div class="progress-stats">
+                    <div class="progress-stat">
+                        <div class="stat-dot operational"></div>
+                        <div class="stat-text"><strong id="statOperational">0</strong> Operational</div>
+                    </div>
+                    <div class="progress-stat">
+                        <div class="stat-dot testing"></div>
+                        <div class="stat-text"><strong id="statTesting">0</strong> Testing</div>
+                    </div>
+                    <div class="progress-stat">
+                        <div class="stat-dot learning"></div>
+                        <div class="stat-text"><strong id="statLearning">0</strong> Learning</div>
+                    </div>
+                    <div class="progress-stat">
+                        <div class="stat-dot available"></div>
+                        <div class="stat-text"><strong id="statAvailable">0</strong> Available</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Layers - generated dynamically -->
+        <div class="layers-container" id="layersContainer">
+            <!-- Layers are generated from Librarian data -->
+        </div>
+    </div>
+
+    <div class="trial-label">Layer Progress</div>
+
+    <!-- Auto-sync system -->
+    <script src="../../../scripts/sync.js"></script>
+
+    <script>
+        // ============================================
+        // DATA LOADING
+        // ============================================
+        // Layer names — loaded from /api/config (single source: config.py)
+        // NEVER hardcode layer names or counts here.
+        let LAYER_NAMES = {};
+
+        let CONFIG = null;
+        let STATE_ICONS = {};
+        // Populated from config in loadLayersData()
+
+        async function loadLayersData() {
+            try {
+                const [libraryResponse, studentResponse, configResponse] = await Promise.all([
+                    fetch('/api/library'),
+                    fetch('/api/student'),
+                    fetch('/api/config')
+                ]);
+
+                if (!libraryResponse.ok) throw new Error(`Library API: ${libraryResponse.status}`);
+                if (!studentResponse.ok) throw new Error(`Student API: ${studentResponse.status}`);
+                if (!configResponse.ok) throw new Error(`Config API: ${configResponse.status}`);
+
+                const libraryData = await libraryResponse.json();
+                const studentData = await studentResponse.json();
+                const config = await configResponse.json();
+                // Store config globally for use by other functions
+                CONFIG = config;
+                // Layer names from single source of truth (config.py)
+                if (config.layer_names) {
+                    for (const [k, v] of Object.entries(config.layer_names)) {
+                        LAYER_NAMES[parseInt(k)] = typeof v === 'object' ? v : { name: v, description: '' };
+                    }
+                }
+                // State icons from single source of truth (config.py)
+                if (config.state_display) {
+                    for (const [state, display] of Object.entries(config.state_display)) {
+                        STATE_ICONS[state] = display.icon;
+                    }
+                }
+                const masteryData = studentData.mastery || {};
+
+                const nodes = libraryData.graph?.nodes || libraryData.nodes || [];
+
+                buildLayers(nodes, masteryData);
+                updateProgressSummary(nodes, masteryData);
+
+                // Animate after building
+                setTimeout(() => {
+                    document.querySelectorAll('.layer-bar-fill').forEach(fill => {
+                        fill.style.width = fill.dataset.width;
+                    });
+                }, 500);
+
+                setTimeout(() => {
+                    document.querySelectorAll('.concept-tile-progress-fill').forEach(fill => {
+                        if (fill.dataset.width) {
+                            fill.style.width = fill.dataset.width;
+                        }
+                    });
+                }, 800);
+
+                return true;
+            } catch (error) {
+                console.error('Failed to load layers data:', error);
+                showEmptyState();
+                return false;
+            }
+        }
+
+        function buildLayers(nodes, mastery) {
+            const container = document.getElementById('layersContainer');
+            container.innerHTML = '';
+
+            // Group concepts by layer
+            const layerGroups = {};
+            nodes.forEach(node => {
+                const layer = node.layer || 0;
+                if (!layerGroups[layer]) layerGroups[layer] = [];
+                layerGroups[layer].push(node);
+            });
+
+            // Build each layer section — derive range from data, not hardcoded
+            const maxLayer = nodes.reduce((max, n) => Math.max(max, n.layer || 0), 0);
+            for (let layerNum = 0; layerNum <= maxLayer; layerNum++) {
+                const concepts = layerGroups[layerNum] || [];
+                if (concepts.length === 0) continue;
+
+                const layerInfo = LAYER_NAMES[layerNum] || { name: `Layer ${layerNum + 1}`, description: '' };
+                const layerStats = calculateLayerStats(concepts, mastery);
+
+                const section = document.createElement('div');
+                section.className = `layer-section ${layerStats.isComplete ? 'complete' : ''}`;
+                if (layerStats.percent === 0 && layerNum > 0) {
+                    section.style.opacity = '0.5';
+                }
+
+                section.innerHTML = `
+                    <div class="layer-header">
+                        <div class="layer-title">
+                            <div class="layer-number">${String(layerNum + 1).padStart(2, '0')}</div>
+                            <div class="layer-name-container">
+                                <div class="layer-name">${layerInfo.name}</div>
+                                <div class="layer-description">${layerInfo.description}</div>
+                            </div>
+                        </div>
+                        <div class="layer-progress">
+                            ${layerStats.isComplete ? '<span class="layer-badge">COMPLETE</span>' : ''}
+                            <div class="layer-bar">
+                                <div class="layer-bar-fill ${layerStats.isComplete ? 'complete' : ''}" data-width="${layerStats.percent}%"></div>
+                            </div>
+                            <div class="layer-percent ${layerStats.isComplete ? 'complete' : ''} ${layerStats.percent === 0 ? 'locked' : ''}">${layerStats.percent}%</div>
+                        </div>
+                    </div>
+                    <div class="concepts-grid">
+                        ${concepts.map(concept => buildConceptTile(concept, mastery)).join('')}
+                    </div>
+                `;
+
+                container.appendChild(section);
+            }
+
+            // Show empty state if no concepts
+            if (nodes.length === 0) {
+                showEmptyState();
+            }
+        }
+
+        function buildConceptTile(concept, mastery) {
+            const conceptMastery = mastery[concept.id] || {};
+            const state = conceptMastery.state || 'LOCKED';
+            const stateClass = state.toLowerCase();
+            const icon = STATE_ICONS[state] || '○';
+
+            // Calculate progress percentage from scores
+            let progress = 0;
+            const rScores = conceptMastery.reasoning_scores || {};
+            const hasRScores = Object.values(rScores).some(v => v !== null);
+            const dims = hasRScores ? rScores : (conceptMastery.legacy_dimension_scores || conceptMastery.dimension_scores || conceptMastery.dimensions);
+            if (dims) {
+                const dimValues = Object.values(dims).filter(v => v !== null && v !== undefined);
+                if (dimValues.length > 0) {
+                    progress = Math.round((dimValues.reduce((a, b) => a + b, 0) / dimValues.length) * 100);
+                }
+            }
+
+            const stateDisplay = CONFIG?.state_display?.[state];
+            const statusText = stateDisplay?.label || state;
+
+            return `
+                <div class="concept-tile ${stateClass}">
+                    <div class="concept-tile-header">
+                        <div class="concept-tile-name">${concept.title}</div>
+                        <div class="concept-tile-icon">${icon}</div>
+                    </div>
+                    <div class="concept-tile-progress">
+                        ${progress > 0 ? `<div class="concept-tile-progress-fill" data-width="${progress}%"></div>` : ''}
+                    </div>
+                    <div class="concept-status">
+                        ${state === 'OPERATIONAL' || state === 'TESTING' || state === 'LEARNING' ? '<div class="status-pulse"></div>' : ''}
+                        ${statusText}
+                    </div>
+                </div>
+            `;
+        }
+
+        function calculateLayerStats(concepts, mastery) {
+            let operational = 0;
+            let total = concepts.length;
+
+            concepts.forEach(concept => {
+                const state = mastery[concept.id]?.state || 'LOCKED';
+                if (state === 'OPERATIONAL') operational++;
+            });
+
+            const percent = total > 0 ? Math.round((operational / total) * 100) : 0;
+            return {
+                operational,
+                total,
+                percent,
+                isComplete: percent === 100
+            };
+        }
+
+        function updateProgressSummary(nodes, mastery) {
+            // Count concepts by state
+            let counts = { operational: 0, testing: 0, learning: 0, available: 0, locked: 0 };
+            let total = nodes.length;
+
+            nodes.forEach(node => {
+                const state = mastery[node.id]?.state || 'LOCKED';
+                if (state === 'OPERATIONAL') counts.operational++;
+                else if (state === 'TESTING') counts.testing++;
+                else if (state === 'LEARNING') counts.learning++;
+                else if (state === 'AVAILABLE') counts.available++;
+                else counts.locked++;
+            });
+
+            // Update stat counts
+            const statOperational = document.getElementById('statOperational');
+            const statTesting = document.getElementById('statTesting');
+            const statLearning = document.getElementById('statLearning');
+            const statAvailable = document.getElementById('statAvailable');
+
+            if (statOperational) statOperational.textContent = counts.operational;
+            if (statTesting) statTesting.textContent = counts.testing;
+            if (statLearning) statLearning.textContent = counts.learning;
+            if (statAvailable) statAvailable.textContent = counts.available;
+
+            // Update progress ring
+            const progressRing = document.querySelector('.progress-ring-fill');
+            const progressPercent = document.getElementById('progressPercent');
+            if (progressRing) {
+                const percent = total > 0 ? (counts.operational / total) * 100 : 0;
+                const circumference = 2 * Math.PI * 60; // radius is 60
+                const offset = circumference - (percent / 100) * circumference;
+                progressRing.style.strokeDashoffset = offset;
+
+                if (progressPercent) {
+                    progressPercent.textContent = `${Math.round(percent)}%`;
+                }
+            }
+
+            // Update subtitle
+            const subtitle = document.querySelector('.progress-subtitle');
+            if (subtitle) {
+                // Find current layer (first layer with non-operational concepts)
+                // Derive max layer from data, not hardcoded
+                let currentLayer = 0;
+                const maxLayerNum = nodes.reduce((max, n) => Math.max(max, n.layer || 0), 0);
+                for (let i = 0; i <= maxLayerNum; i++) {
+                    const layerConcepts = nodes.filter(n => n.layer === i);
+                    const allOperational = layerConcepts.every(c => mastery[c.id]?.state === 'OPERATIONAL');
+                    if (!allOperational && layerConcepts.length > 0) {
+                        currentLayer = i;
+                        break;
+                    }
+                }
+                const layerName = LAYER_NAMES[currentLayer]?.name || `Layer ${currentLayer + 1}`;
+                subtitle.innerHTML = `Currently on <strong>Layer ${currentLayer + 1}: ${layerName}</strong>`;
+            }
+        }
+
+        function showEmptyState() {
+            const container = document.getElementById('layersContainer');
+            container.innerHTML = `
+                <div style="text-align: center; padding: 60px 20px; color: var(--text-muted);">
+                    <div style="font-size: 48px; margin-bottom: 20px;">◇</div>
+                    <div style="font-size: 18px; font-weight: 500;">No progress yet</div>
+                    <div style="font-size: 14px; margin-top: 10px;">Complete lessons to see your layer progress</div>
+                </div>
+            `;
+        }
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        // Create floating particles
+        const particlesContainer = document.getElementById('particles');
+        for (let i = 0; i < 25; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.animationDelay = Math.random() * 20 + 's';
+            particle.style.animationDuration = (15 + Math.random() * 15) + 's';
+            particlesContainer.appendChild(particle);
+        }
+
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', loadLayersData);
+
+        // ============================================
+        // AUTO-SYNC - Refresh when data changes
+        // ============================================
+        if (typeof HubSync !== 'undefined') {
+            HubSync.onUpdate(({ student, library }) => {
+                const nodes = library.graph?.nodes || library.nodes || [];
+                const mastery = student.mastery || {};
+
+                buildLayers(nodes, mastery);
+                updateProgressSummary(nodes, mastery);
+
+                // Re-animate bars
+                setTimeout(() => {
+                    document.querySelectorAll('.layer-bar-fill').forEach(fill => {
+                        fill.style.width = fill.dataset.width;
+                    });
+                }, 100);
+
+                setTimeout(() => {
+                    document.querySelectorAll('.concept-tile-progress-fill').forEach(fill => {
+                        if (fill.dataset.width) {
+                            fill.style.width = fill.dataset.width;
+                        }
+                    });
+                }, 200);
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENSEI - Library</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <style>
+        :root {
+            --bg-void: #05070b;
+            --bg-secondary: #0a0d12;
+            --bg-tertiary: #0f1318;
+            --accent: #4a9cd5;
+            --accent-glow: rgba(74, 156, 213, 0.3);
+            --accent-dim: rgba(74, 156, 213, 0.12);
+            --text-primary: #e2e0dc;
+            --text-body: #c8c4be;
+            --text-muted: #4a5058;
+            --text-dim: #2a2d32;
+
+            /* Fragment type colors — matches lesson design language */
+            --frag-formula: #4a9cd5;
+            --frag-insight: #d4b36a;
+            --frag-definition: #8a9ca8;
+            --frag-example: #5a9c8a;
+            --frag-warning: #c45a5a;
+        }
+
+        .katex { color: var(--text-primary); }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-void);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ============================================
+           SHARED ELEMENTS
+           ============================================ */
+        .grid-bg {
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(74, 156, 213, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(74, 156, 213, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0;
+            animation: gridReveal 1s ease 0.1s forwards;
+        }
+
+        @keyframes gridReveal {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .corner-glow {
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            pointer-events: none;
+            top: -250px;
+            left: -250px;
+            background: radial-gradient(circle, rgba(196, 30, 58, 0.15) 0%, transparent 70%);
+            z-index: 0;
+        }
+
+        .corner-glow-2 {
+            position: fixed;
+            width: 500px;
+            height: 500px;
+            pointer-events: none;
+            bottom: -200px;
+            right: -200px;
+            background: radial-gradient(circle, rgba(123, 192, 232, 0.12) 0%, transparent 70%);
+            z-index: 0;
+        }
+
+        /* Constellation stars */
+        .constellation {
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .star {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--accent);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--accent);
+            animation: star-twinkle 3s ease-in-out infinite;
+        }
+
+        @keyframes star-twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.3); }
+        }
+
+        .constellation-line {
+            position: absolute;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: 0.15;
+            transform-origin: left center;
+        }
+
+        /* Knowledge rings - orbiting elements */
+        .knowledge-ring {
+            position: fixed;
+            border: 1px solid rgba(74, 156, 213, 0.12);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .knowledge-ring-1 {
+            width: 300px;
+            height: 300px;
+            top: 10%;
+            right: -100px;
+            animation: ring-rotate 60s linear infinite;
+        }
+
+        .knowledge-ring-2 {
+            width: 200px;
+            height: 200px;
+            bottom: 15%;
+            left: -50px;
+            border-style: dashed;
+            animation: ring-rotate 45s linear infinite reverse;
+        }
+
+        @keyframes ring-rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Abstract book/scroll shapes - CSS only */
+        .scroll-shape {
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.12;
+            animation: scroll-float 8s ease-in-out infinite;
+        }
+
+        .scroll-shape::before {
+            content: '';
+            position: absolute;
+            width: 35px;
+            height: 45px;
+            border: 1px solid var(--accent);
+            border-radius: 2px;
+        }
+
+        .scroll-shape::after {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 6px;
+            width: 23px;
+            height: 1px;
+            background: var(--accent);
+            box-shadow:
+                0 6px 0 var(--accent),
+                0 12px 0 var(--accent),
+                0 18px 0 var(--accent);
+            opacity: 0.6;
+        }
+
+        .scroll-1 { top: 20%; left: 5%; }
+        .scroll-2 { top: 55%; right: 6%; animation-delay: 2s; transform: rotate(8deg); }
+        .scroll-3 { bottom: 25%; left: 8%; animation-delay: 4s; transform: rotate(-5deg); }
+
+        @keyframes scroll-float {
+            0%, 100% { opacity: 0.1; transform: translateY(0); }
+            50% { opacity: 0.18; transform: translateY(-8px); }
+        }
+
+        /* Data nodes */
+        .data-node {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.15;
+            box-shadow: 0 0 15px var(--accent-glow);
+            animation: node-pulse 4s ease-in-out infinite;
+        }
+
+        .data-node::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            border: 1px solid var(--accent);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0.5;
+        }
+
+        .node-1 { top: 30%; left: 12%; animation-delay: 0s; }
+        .node-2 { top: 50%; right: 10%; animation-delay: 1s; }
+        .node-3 { bottom: 35%; left: 6%; animation-delay: 2s; }
+        .node-4 { top: 15%; right: 20%; animation-delay: 3s; }
+
+        @keyframes node-pulse {
+            0%, 100% { opacity: 0.12; transform: scale(1); }
+            50% { opacity: 0.25; transform: scale(1.2); }
+        }
+
+        /* Radial scan effect */
+        .radial-scan {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 800px;
+            height: 800px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 0;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg, transparent 0deg, rgba(74, 156, 213, 0.05) 30deg, transparent 60deg);
+            animation: scan-rotate 20s linear infinite;
+            opacity: 0.5;
+        }
+
+        @keyframes scan-rotate {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 30px;
+            z-index: 100;
+            background: linear-gradient(to bottom, var(--bg-void) 60%, transparent);
+            opacity: 0;
+            animation: headerReveal 0.8s ease 0.2s forwards;
+        }
+
+        @keyframes headerReveal {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header-back {
+            position: absolute;
+            left: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: none;
+            border: none;
+            font-family: inherit;
+        }
+
+        .header-back:hover {
+            color: #7bc0e8;
+            text-shadow: 0 0 20px var(--accent-glow);
+            transform: translateX(-5px);
+        }
+
+        .header-title {
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            color: var(--text-primary);
+        }
+
+        .header-meta {
+            position: absolute;
+            right: 30px;
+            font-size: 12px;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+        }
+
+        /* ============================================
+           LIBRARY VIEW (Hub with Radial Selector)
+           ============================================ */
+        #library-view {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            transition: opacity 0.5s ease;
+        }
+
+        #library-view.hidden { opacity: 0; pointer-events: none; }
+
+        .radial-container {
+            position: relative;
+            width: 650px;
+            height: 650px;
+            opacity: 0;
+            transform: scale(0.8);
+            animation: containerReveal 1s cubic-bezier(0.23, 1, 0.32, 1) 0.3s forwards;
+        }
+
+        @keyframes containerReveal {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Neon pulsing rings */
+        .neon-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            border-radius: 50%;
+            border: 1px solid rgba(74, 156, 213, 0.15);
+            box-shadow: 0 0 20px rgba(74, 156, 213, 0.08), inset 0 0 20px rgba(74, 156, 213, 0.03);
+            pointer-events: none;
+            animation: ringExpand 0.8s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+
+        @keyframes ringExpand {
+            from { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        .neon-ring.ring-1 {
+            width: 590px;
+            height: 590px;
+            animation: ringExpand 0.8s cubic-bezier(0.23, 1, 0.32, 1) 0.5s forwards, neon-pulse 4s ease-in-out 1.3s infinite;
+        }
+
+        .neon-ring.ring-2 {
+            width: 630px;
+            height: 630px;
+            animation: ringExpand 0.8s cubic-bezier(0.23, 1, 0.32, 1) 0.7s forwards, neon-pulse 4s ease-in-out 1.5s infinite;
+            border-style: dashed;
+            opacity: 0;
+        }
+
+        @keyframes neon-pulse {
+            0%, 100% {
+                box-shadow: 0 0 20px rgba(74, 156, 213, 0.08), inset 0 0 20px rgba(74, 156, 213, 0.03);
+                border-color: rgba(74, 156, 213, 0.15);
+            }
+            50% {
+                box-shadow: 0 0 35px rgba(74, 156, 213, 0.15), inset 0 0 25px rgba(74, 156, 213, 0.06);
+                border-color: rgba(74, 156, 213, 0.3);
+            }
+        }
+
+        /* Ring SVG */
+        .ring-svg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 500px;
+            height: 500px;
+            pointer-events: none;
+            opacity: 0;
+            animation: ringSvgReveal 0.8s ease 0.6s forwards;
+        }
+
+        @keyframes ringSvgReveal {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .ring-base {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.05);
+            stroke-width: 1;
+            stroke-dasharray: 1382;
+            stroke-dashoffset: 1382;
+            animation: ringBaseDraw 1.5s ease 0.8s forwards;
+        }
+
+        @keyframes ringBaseDraw {
+            to { stroke-dashoffset: 0; }
+        }
+        .ring-glow {
+            fill: none;
+            stroke: var(--accent);
+            stroke-width: 2;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 5px var(--accent-glow));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            transform-origin: center;
+            transform: rotate(-90deg);
+        }
+        .ring-glow.visible { opacity: 1; }
+
+        .fuse {
+            fill: #fff;
+            filter: drop-shadow(0 0 8px var(--accent)) drop-shadow(0 0 16px var(--accent));
+            opacity: 0;
+        }
+        .fuse.visible { opacity: 1; }
+
+        /* Ripple effect */
+        .ripple {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            border: 2px solid rgba(74, 156, 213, 0.5);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .ripple.active { animation: ripple-expand 1s ease-out forwards; }
+
+        @keyframes ripple-expand {
+            0% { width: 300px; height: 300px; opacity: 0.6; }
+            100% { width: 600px; height: 600px; opacity: 0; }
+        }
+
+        /* Center Hub - Trial A: Inner Glow + Segmented Ring */
+        .hub {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 35%, #0c1016 0%, #070a0e 60%, var(--bg-void) 100%);
+            border: 1px solid rgba(74, 156, 213, 0.2);
+            box-shadow:
+                inset 0 0 60px rgba(74, 156, 213, 0.08),
+                inset 0 0 120px rgba(74, 156, 213, 0.04),
+                0 0 40px rgba(74, 156, 213, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            transition: all 0.4s ease;
+            z-index: 20;
+            opacity: 0;
+            animation: hubReveal 0.8s cubic-bezier(0.23, 1, 0.32, 1) 0.4s forwards;
+        }
+
+        @keyframes hubReveal {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0); }
+            60% { transform: translate(-50%, -50%) scale(1.05); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        /* Dashed rotating ring */
+        .hub::before {
+            content: '';
+            position: absolute;
+            inset: 8px;
+            border-radius: 50%;
+            border: 1px dashed rgba(74, 156, 213, 0.15);
+            animation: hub-ring-rotate 30s linear infinite;
+            pointer-events: none;
+        }
+
+        /* Segmented rotating ring */
+        .hub::after {
+            content: '';
+            position: absolute;
+            inset: 20px;
+            border-radius: 50%;
+            border: 1px solid transparent;
+            border-top-color: rgba(74, 156, 213, 0.3);
+            border-right-color: rgba(74, 156, 213, 0.15);
+            animation: hub-ring-rotate 15s linear infinite reverse;
+            pointer-events: none;
+        }
+
+        @keyframes hub-ring-rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Orbiting dots at cardinal points */
+        .orbit-dot {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--accent);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--accent);
+            z-index: 5;
+            opacity: 0;
+            animation: orbitDotReveal 0.5s ease forwards;
+        }
+
+        .orbit-dot:nth-child(1) { top: 8px; left: 50%; transform: translateX(-50%); animation-delay: 1.2s; }
+        .orbit-dot:nth-child(2) { bottom: 8px; left: 50%; transform: translateX(-50%); animation-delay: 1.3s; }
+        .orbit-dot:nth-child(3) { top: 50%; left: 8px; transform: translateY(-50%); animation-delay: 1.4s; }
+        .orbit-dot:nth-child(4) { top: 50%; right: 8px; transform: translateY(-50%); animation-delay: 1.5s; }
+
+        @keyframes orbitDotReveal {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .orbit-dot:nth-child(1), .orbit-dot:nth-child(2) {
+            animation: orbitDotReveal 0.5s ease forwards, orbitPulseX 2s ease-in-out 1.6s infinite;
+        }
+
+        .orbit-dot:nth-child(3), .orbit-dot:nth-child(4) {
+            animation: orbitDotReveal 0.5s ease forwards, orbitPulseY 2s ease-in-out 1.6s infinite;
+        }
+
+        .orbit-dot:nth-child(2) { animation-delay: 1.3s, 2.1s; }
+        .orbit-dot:nth-child(3) { animation-delay: 1.4s, 2.2s; }
+        .orbit-dot:nth-child(4) { animation-delay: 1.5s, 2.3s; }
+
+        @keyframes orbitPulseX {
+            0%, 100% { opacity: 0.5; transform: translateX(-50%) scale(1); }
+            50% { opacity: 1; transform: translateX(-50%) scale(1.5); }
+        }
+
+        @keyframes orbitPulseY {
+            0%, 100% { opacity: 0.5; transform: translateY(-50%) scale(1); }
+            50% { opacity: 1; transform: translateY(-50%) scale(1.5); }
+        }
+
+        /* Hub Icon - Floating Diamond */
+        .hub-icon {
+            width: 60px;
+            height: 60px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            animation: iconReveal 0.8s cubic-bezier(0.23, 1, 0.32, 1) 0.7s forwards, iconFloat 4s ease-in-out 1.5s infinite;
+        }
+
+        @keyframes iconReveal {
+            0% { opacity: 0; transform: scale(0) rotate(-180deg); }
+            60% { transform: scale(1.1) rotate(10deg); }
+            100% { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
+
+        @keyframes iconFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .icon-diamond-outer {
+            position: absolute;
+            inset: 0;
+            border: 2px solid var(--accent);
+            transform: rotate(45deg);
+            border-radius: 4px;
+            box-shadow: 0 0 20px var(--accent-glow);
+            transition: all 0.4s ease;
+        }
+
+        .icon-diamond-inner {
+            position: absolute;
+            inset: 12px;
+            border: 1px solid rgba(74, 156, 213, 0.4);
+            transform: rotate(45deg);
+            border-radius: 2px;
+            background: var(--accent-dim);
+            transition: all 0.4s ease;
+        }
+
+        .icon-diamond-core {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            box-shadow: 0 0 12px var(--accent);
+            animation: corePulse 2s ease-in-out infinite;
+        }
+
+        @keyframes corePulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            50% { transform: translate(-50%, -50%) scale(1.3); opacity: 0.7; }
+        }
+
+        /* Activated state for layer selection */
+        .hub-icon.activated .icon-diamond-outer {
+            box-shadow: 0 0 30px var(--accent-glow), 0 0 50px rgba(74, 156, 213, 0.15);
+        }
+
+        .hub-icon.activated .icon-diamond-inner {
+            background: rgba(74, 156, 213, 0.15);
+            border-color: rgba(74, 156, 213, 0.6);
+        }
+
+        .hub-icon.animating .icon-diamond-outer {
+            animation: diamondSpin 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        @keyframes diamondSpin {
+            0% { transform: rotate(45deg) scale(1); }
+            30% { transform: rotate(135deg) scale(1.15); }
+            100% { transform: rotate(405deg) scale(1); }
+        }
+
+        .hub-label {
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            opacity: 0;
+            animation: labelReveal 0.6s ease 0.9s forwards;
+        }
+
+        @keyframes labelReveal {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .layer-selector {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            opacity: 0;
+            animation: selectorReveal 0.6s ease 1s forwards;
+        }
+
+        @keyframes selectorReveal {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .layer-dots { display: flex; gap: 10px; }
+
+        .layer-dot {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 1px solid #3a3d42;
+            background: transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            transform: scale(0);
+            animation: dotPop 0.4s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+
+        /* Animation delays set dynamically by JS based on layer count from /api/config */
+
+        @keyframes dotPop {
+            0% { transform: scale(0); }
+            70% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .layer-dot::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: transparent;
+            transition: all 0.3s ease;
+        }
+
+        .layer-dot:hover { border-color: var(--accent); }
+        .layer-dot:hover::after { background: rgba(74, 156, 213, 0.5); }
+        .layer-dot.active { border-color: var(--accent); box-shadow: 0 0 15px var(--accent-glow); }
+        .layer-dot.active::after { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+        /* Layer name display with number */
+        .layer-name {
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 2px;
+            color: var(--text-primary);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            margin-top: 4px;
+            text-align: center;
+            height: 18px;
+        }
+
+        .layer-name .layer-num {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .layer-name.visible {
+            opacity: 1;
+        }
+
+        /* Concept Nodes (on ring) */
+        .node {
+            position: absolute;
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 35%, #0f1318 0%, #090b0f 100%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 10px;
+            cursor: pointer;
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0);
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+            z-index: 15;
+        }
+
+        .node::before {
+            content: '';
+            position: absolute;
+            inset: -3px;
+            border-radius: 50%;
+            border: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .node.visible { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        .node:hover {
+            border-color: var(--accent);
+            box-shadow: 0 0 35px var(--accent-glow);
+            transform: translate(-50%, -50%) scale(1.12);
+        }
+        .node:hover::before { border-color: rgba(74, 156, 213, 0.25); }
+        .node span { font-size: 11px; font-weight: 500; line-height: 1.3; color: #b8b6b2; transition: all 0.3s ease; }
+        .node:hover span { color: #fff; }
+
+        .node.selected { z-index: 50; }
+        .node.flying { transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); transform: translate(-50%, -50%) scale(1); }
+        .node.zooming { transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        #library-view.zooming .hub,
+        #library-view.zooming .neon-ring,
+        #library-view.zooming .ring-svg,
+        #library-view.zooming .ripple,
+        #library-view.zooming .node:not(.selected) {
+            opacity: 0;
+            transition: opacity 0.15s ease;
+        }
+
+        /* Light trail */
+        .light-trail {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 45;
+        }
+
+        .trail-line {
+            stroke: var(--accent);
+            stroke-width: 2;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 6px var(--accent-glow)) drop-shadow(0 0 12px var(--accent-glow));
+            fill: none;
+        }
+
+        /* ============================================
+           CONCEPT VIEW — BENTO GRID
+           ============================================ */
+        #concept-view {
+            position: fixed;
+            inset: 0;
+            background: #060810;
+            opacity: 0;
+            pointer-events: none;
+            overflow-y: auto;
+            transition: opacity 0.5s ease;
+            z-index: 200;
+        }
+
+        #concept-view.visible { opacity: 1; pointer-events: auto; }
+
+        /* Ambient background */
+        .concept-ambient {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 201;
+            transition: opacity 1.5s ease;
+            background:
+                radial-gradient(ellipse at 15% 20%, rgba(74, 156, 213, 0.07) 0%, transparent 55%),
+                radial-gradient(ellipse at 85% 80%, rgba(212, 179, 106, 0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(90, 156, 138, 0.03) 0%, transparent 60%);
+        }
+
+        .concept-bg-grid {
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(74, 156, 213, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(74, 156, 213, 0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 201;
+        }
+
+        /* ---- Concept Header (glassmorphic) ---- */
+        .concept-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            background: rgba(6, 8, 16, 0.8);
+            backdrop-filter: blur(20px) saturate(150%);
+            -webkit-backdrop-filter: blur(20px) saturate(150%);
+            z-index: 210;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .concept-back {
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.3s;
+            background: none;
+            border: none;
+            font-family: inherit;
+        }
+        .concept-back:hover { color: var(--accent); }
+
+        .concept-header-center { text-align: center; }
+        .concept-header-title {
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            color: var(--text-primary);
+        }
+        .concept-header-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            letter-spacing: 2px;
+            margin-top: 2px;
+        }
+        .concept-header-spacer { width: 80px; }
+
+        /* ---- Bento Grid ---- */
+        .concept-bento {
+            position: relative;
+            z-index: 205;
+            padding: 88px 40px 60px;
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            grid-auto-flow: dense;
+            grid-auto-rows: minmax(80px, auto);
+            gap: 12px;
+        }
+
+        /* ---- Fragment Cards (glassmorphic bento) ---- */
+        .frag-card {
+            position: relative;
+            background: rgba(17, 25, 40, 0.65);
+            backdrop-filter: blur(12px) saturate(150%);
+            -webkit-backdrop-filter: blur(12px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 16px;
+            padding: 24px 28px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+            opacity: 0;
+            transform: translateY(16px);
+            overflow: hidden;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+
+        .frag-card.animate-in {
+            animation: card-enter 0.5s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+
+        @keyframes card-enter {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Type-specific grid spans */
+        .frag-card[data-type="formula"]    { grid-column: span 8; }
+        .frag-card[data-type="insight"]    { grid-column: span 6; }
+        .frag-card[data-type="example"]    { grid-column: span 6; }
+        .frag-card[data-type="definition"] { grid-column: span 6; }
+        .frag-card[data-type="warning"]    { grid-column: span 12; }
+
+        /* Type-specific left border accent */
+        .frag-card[data-type="formula"]    { border-left: 2px solid var(--frag-formula); }
+        .frag-card[data-type="insight"]    { border-left: 2px solid var(--frag-insight); }
+        .frag-card[data-type="example"]    { border-left: 2px solid var(--frag-example); }
+        .frag-card[data-type="definition"] { border-left: 2px solid var(--frag-definition); }
+        .frag-card[data-type="warning"]    { border-left: 2px solid var(--frag-warning); }
+
+        /* Hover lift + type-colored glow */
+        .frag-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        .frag-card[data-type="formula"]:hover    { box-shadow: 0 16px 48px rgba(74, 156, 213, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+        .frag-card[data-type="insight"]:hover     { box-shadow: 0 16px 48px rgba(212, 179, 106, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+        .frag-card[data-type="example"]:hover     { box-shadow: 0 16px 48px rgba(90, 156, 138, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+        .frag-card[data-type="definition"]:hover  { box-shadow: 0 16px 48px rgba(138, 156, 168, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+        .frag-card[data-type="warning"]:hover     { box-shadow: 0 16px 48px rgba(196, 90, 90, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+
+        /* ---- Card Internals ---- */
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 10px;
+        }
+
+        .card-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.3s ease;
+        }
+
+        .frag-card[data-type="formula"] .card-icon    { color: var(--frag-formula); border-color: rgba(74, 156, 213, 0.2); }
+        .frag-card[data-type="insight"] .card-icon     { color: var(--frag-insight); border-color: rgba(212, 179, 106, 0.2); }
+        .frag-card[data-type="example"] .card-icon     { color: var(--frag-example); border-color: rgba(90, 156, 138, 0.2); }
+        .frag-card[data-type="definition"] .card-icon  { color: var(--frag-definition); border-color: rgba(138, 156, 168, 0.2); }
+        .frag-card[data-type="warning"] .card-icon     { color: var(--frag-warning); border-color: rgba(196, 90, 90, 0.2); }
+
+        .card-type {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .frag-card[data-type="formula"] .card-type    { color: var(--frag-formula); }
+        .frag-card[data-type="insight"] .card-type     { color: var(--frag-insight); }
+        .frag-card[data-type="example"] .card-type     { color: var(--frag-example); }
+        .frag-card[data-type="definition"] .card-type  { color: var(--frag-definition); }
+        .frag-card[data-type="warning"] .card-type     { color: var(--frag-warning); }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 400;
+            color: var(--text-body);
+            line-height: 1.6;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* ---- Expanded Card ---- */
+        .frag-card.expanded {
+            grid-column: 1 / -1 !important;
+            cursor: default;
+            background: rgba(17, 25, 40, 0.88);
+            border-color: rgba(255, 255, 255, 0.1);
+            transform: translateY(0);
+        }
+
+        .frag-card.expanded:hover { transform: translateY(0); }
+
+        .frag-card.expanded .card-title {
+            -webkit-line-clamp: unset;
+            overflow: visible;
+            font-size: 16px;
+            color: var(--text-primary);
+        }
+
+        .card-body {
+            display: none;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .frag-card.expanded .card-body { display: block; }
+
+        .card-body-text {
+            font-size: 15px;
+            line-height: 1.8;
+            color: var(--text-body);
+            word-wrap: break-word;
+            padding-left: 20px;
+            border-left: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .frag-card[data-type="formula"] .card-body-text    { border-left-color: rgba(74, 156, 213, 0.3); }
+        .frag-card[data-type="insight"] .card-body-text     { border-left-color: rgba(212, 179, 106, 0.3); }
+        .frag-card[data-type="example"] .card-body-text     { border-left-color: rgba(90, 156, 138, 0.3); }
+        .frag-card[data-type="definition"] .card-body-text  { border-left-color: rgba(138, 156, 168, 0.3); }
+        .frag-card[data-type="warning"] .card-body-text     { border-left-color: rgba(196, 90, 90, 0.3); }
+
+        .card-body-text strong { color: #d4b36a; font-weight: 600; }
+        .card-body-text em { color: var(--text-primary); font-style: normal; font-weight: 500; }
+
+        /* Math block inside expanded card */
+        .card-math-block {
+            background: var(--bg-tertiary);
+            padding: 28px 32px;
+            margin: 16px 0;
+            border-left: 2px solid var(--frag-formula);
+            border-radius: 0 8px 8px 0;
+            position: relative;
+            overflow-x: auto;
+            text-align: center;
+        }
+
+        .card-math-block::before {
+            content: 'EQUATION';
+            position: absolute;
+            top: 8px;
+            right: 14px;
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+        }
+
+        .card-math-block .katex { font-size: 1.4em; }
+
+        /* Close button */
+        .card-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-muted);
+            font-size: 14px;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .frag-card.expanded .card-close { display: flex; }
+        .card-close:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* ---- Connection Chips (prereqs/unlocks) ---- */
+        .concept-connections {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding-top: 12px;
+            opacity: 0;
+        }
+
+        .concept-connections.animate-in {
+            animation: card-enter 0.5s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+
+        .connections-label {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            width: 100%;
+            margin-bottom: 2px;
+        }
+
+        .connection-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 16px;
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            font-size: 13px;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        .connection-chip:hover {
+            border-color: rgba(74, 156, 213, 0.25);
+            color: var(--text-body);
+        }
+
+        .chip-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-dim);
+        }
+
+        .connection-chip.complete .chip-dot {
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+
+        /* Responsive: fewer columns on narrow screens */
+        @media (max-width: 900px) {
+            .concept-bento {
+                grid-template-columns: repeat(6, 1fr);
+                padding: 88px 20px 40px;
+            }
+            .frag-card[data-type="formula"] { grid-column: span 6; }
+            .frag-card[data-type="insight"] { grid-column: span 6; }
+            .frag-card[data-type="example"] { grid-column: span 6; }
+            .frag-card[data-type="definition"] { grid-column: span 6; }
+        }
+    </style>
+</head>
+<body>
+    <div class="grid-bg"></div>
+    <div class="corner-glow"></div>
+    <div class="corner-glow-2"></div>
+
+    <!-- Knowledge constellation background -->
+    <div class="radial-scan"></div>
+
+    <!-- Constellation pattern -->
+    <div class="constellation" style="top: 15%; left: 8%;">
+        <div class="star" style="top: 0; left: 0; animation-delay: 0s;"></div>
+        <div class="star" style="top: 40px; left: 60px; animation-delay: 0.5s;"></div>
+        <div class="star" style="top: 20px; left: 100px; animation-delay: 1s;"></div>
+        <div class="constellation-line" style="top: 2px; left: 4px; width: 65px; transform: rotate(30deg);"></div>
+        <div class="constellation-line" style="top: 42px; left: 64px; width: 45px; transform: rotate(-25deg);"></div>
+    </div>
+
+    <div class="constellation" style="bottom: 20%; right: 10%;">
+        <div class="star" style="top: 0; left: 50px; animation-delay: 1.5s;"></div>
+        <div class="star" style="top: 50px; left: 0; animation-delay: 2s;"></div>
+        <div class="star" style="top: 60px; left: 80px; animation-delay: 2.5s;"></div>
+        <div class="constellation-line" style="top: 2px; left: 54px; width: 70px; transform: rotate(135deg);"></div>
+        <div class="constellation-line" style="top: 52px; left: 4px; width: 85px; transform: rotate(8deg);"></div>
+    </div>
+
+    <!-- Knowledge rings -->
+    <div class="knowledge-ring knowledge-ring-1"></div>
+    <div class="knowledge-ring knowledge-ring-2"></div>
+
+    <!-- Abstract scroll/document shapes -->
+    <div class="scroll-shape scroll-1"></div>
+    <div class="scroll-shape scroll-2"></div>
+    <div class="scroll-shape scroll-3"></div>
+
+    <!-- Data nodes -->
+    <div class="data-node node-1"></div>
+    <div class="data-node node-2"></div>
+    <div class="data-node node-3"></div>
+    <div class="data-node node-4"></div>
+
+    <!-- Library Header -->
+    <header class="header" id="libraryHeader">
+        <a href="../../courtyard.html" class="header-back">← Courtyard</a>
+        <div class="header-title">Library</div>
+        <div class="header-meta"><span id="conceptCount">0</span> Concepts</div>
+    </header>
+
+    <!-- Library View (Hub) -->
+    <div id="library-view">
+        <div class="radial-container">
+            <div class="neon-ring ring-1"></div>
+            <div class="neon-ring ring-2"></div>
+            <div class="ripple" id="ripple"></div>
+
+            <svg class="ring-svg" viewBox="0 0 500 500">
+                <circle class="ring-base" cx="250" cy="250" r="220" />
+                <circle class="ring-glow" id="ringGlow" cx="250" cy="250" r="220" stroke-dasharray="0 1382" />
+                <circle class="fuse" id="fuse" cx="250" cy="30" r="6" />
+            </svg>
+
+            <svg class="light-trail" id="lightTrail" viewBox="0 0 650 650">
+                <line class="trail-line" id="trailLine" x1="0" y1="0" x2="0" y2="0" />
+            </svg>
+
+            <div class="hub" id="hub">
+                <!-- Orbit dots at cardinal points -->
+                <div class="orbit-dot"></div>
+                <div class="orbit-dot"></div>
+                <div class="orbit-dot"></div>
+                <div class="orbit-dot"></div>
+
+                <!-- Floating Diamond Icon -->
+                <div class="hub-icon" id="hubIcon">
+                    <div class="icon-diamond-outer"></div>
+                    <div class="icon-diamond-inner"></div>
+                    <div class="icon-diamond-core"></div>
+                </div>
+                <div class="hub-label">Select Layer</div>
+                <div class="layer-selector">
+                    <div class="layer-dots" id="layerDots"></div>
+                    <div class="layer-name" id="layerName"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Concept View (Bento Grid) -->
+    <div id="concept-view">
+        <div class="concept-ambient" id="conceptAmbient"></div>
+        <div class="concept-bg-grid"></div>
+
+        <header class="concept-header">
+            <button class="concept-back" id="conceptBack">← LIBRARY</button>
+            <div class="concept-header-title" id="conceptHeaderTitle"></div>
+            <div class="concept-header-meta" id="conceptHeaderMeta"></div>
+        </header>
+
+        <div class="concept-bento" id="conceptBento"></div>
+    </div>
+
+    <script>
+        // ============================================
+        // DATA LOADING
+        // ============================================
+
+        // Layer names — loaded from /api/config (single source: config.py)
+        // NEVER hardcode layer names or counts here.
+        let LAYER_NAMES = {};
+
+        // Fragment type → icon mapping
+        const FRAGMENT_ICONS = {
+            'intuition': { type: 'Insight', icon: '◇' },
+            'definition': { type: 'Definition', icon: '△' },
+            'equation': { type: 'Formula', icon: '∑' },
+            'derivation': { type: 'Formula', icon: '∑' },
+            'example': { type: 'Example', icon: '✎' },
+            'warning': { type: 'Warning', icon: '⚠' }
+        };
+
+        // Live data from API
+        let LAYERS = {};
+        let CONCEPT_DATA = {};
+        let libraryData = null;
+
+        // Load data from Librarian API
+        async function loadLibraryData() {
+            try {
+                showLoadingState();
+                const [response, configResponse, studentResponse] = await Promise.all([
+                    fetch('/api/library'),
+                    fetch('/api/config'),
+                    fetch('/api/student')
+                ]);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                let config = {};
+                if (configResponse.ok) {
+                    config = await configResponse.json();
+                }
+                let studentData = {};
+                if (studentResponse.ok) {
+                    studentData = await studentResponse.json();
+                }
+                libraryData = await response.json();
+                // Layer names from single source of truth (config.py)
+                LAYER_NAMES = {};
+                if (config.layer_names) {
+                    for (const [k, v] of Object.entries(config.layer_names)) {
+                        LAYER_NAMES[parseInt(k)] = typeof v === 'string' ? v : v.name;
+                    }
+                }
+
+                // Build LAYERS from nodes (library.json has graph.nodes structure)
+                const nodes = libraryData.graph?.nodes || libraryData.nodes || [];
+                const edges = libraryData.graph?.edges || libraryData.edges || [];
+
+                LAYERS = buildLayers(nodes);
+
+                // Build CONCEPT_DATA from nodes and edges
+                CONCEPT_DATA = buildConceptData(nodes, edges, studentData.mastery || {});
+
+                // Update header concept count
+                const conceptCount = document.getElementById('conceptCount');
+                if (conceptCount) conceptCount.textContent = nodes.length;
+
+                hideLoadingState();
+                return true;
+            } catch (error) {
+                console.error('Failed to load library data:', error);
+                showErrorState('Could not load library. Is save_server.py running?');
+                return false;
+            }
+        }
+
+        // Build LAYERS object from nodes — derives layer count from data
+        function buildLayers(nodes) {
+            const layers = {};
+            if (nodes.length === 0) return layers;
+
+            // Discover layers from the actual data
+            const maxLayer = nodes.reduce((max, n) => Math.max(max, n.layer || 0), 0);
+            for (let i = 0; i <= maxLayer; i++) {
+                layers[i + 1] = {
+                    name: LAYER_NAMES[i] || `Layer ${i + 1}`,
+                    concepts: []
+                };
+            }
+
+            // Group nodes by layer
+            nodes.forEach(node => {
+                const displayLayer = node.layer + 1;
+                if (layers[displayLayer]) {
+                    layers[displayLayer].concepts.push(node.title);
+                }
+            });
+
+            return layers;
+        }
+
+        // Build CONCEPT_DATA from nodes and edges
+        function buildConceptData(nodes, edges, mastery) {
+            const data = {};
+
+            // Create lookup maps
+            const nodeById = {};
+            nodes.forEach(n => nodeById[n.id] = n);
+
+            // Build prerequisite and dependent maps from edges
+            const prereqMap = {};  // concept → [prerequisites]
+            const unlockMap = {};  // concept → [dependents]
+
+            edges.forEach(edge => {
+                // Handle both formats: {from, to} or {source, target}
+                const source = edge.from || edge.source;
+                const target = edge.to || edge.target;
+                // source is prereq, target depends on it
+                if (!prereqMap[target]) prereqMap[target] = [];
+                if (!unlockMap[source]) unlockMap[source] = [];
+
+                prereqMap[target].push(source);
+                unlockMap[source].push(target);
+            });
+
+            // Transform each node
+            nodes.forEach(node => {
+                const key = node.title.toLowerCase();
+
+                // Transform fragments
+                const fragments = (node.pool || []).map(frag => {
+                    const iconInfo = FRAGMENT_ICONS[frag.type] || { type: 'Info', icon: '◇' };
+                    return {
+                        type: iconInfo.type,
+                        icon: iconInfo.icon,
+                        title: formatFragmentTitle(frag.id, frag.type, frag.content, frag.format),
+                        text: formatFragmentContent(frag.content, frag.format),
+                        format: frag.format || 'text',
+                        related: []
+                    };
+                });
+
+                // Build prerequisites list
+                const prereqs = (prereqMap[node.id] || []).map(prereqId => {
+                    const prereqNode = nodeById[prereqId];
+                    const prereqState = mastery[prereqId]?.state || 'LOCKED';
+                    return {
+                        name: prereqNode ? prereqNode.title : prereqId,
+                        status: prereqState === 'OPERATIONAL' ? 'Mastered' : 'Required'
+                    };
+                });
+
+                // Build unlocks list
+                const unlocks = (unlockMap[node.id] || []).map(unlockId => {
+                    const unlockNode = nodeById[unlockId];
+                    const unlockState = mastery[unlockId]?.state || 'LOCKED';
+                    return {
+                        name: unlockNode ? unlockNode.title : unlockId,
+                        status: unlockState === 'OPERATIONAL' ? 'Mastered' : 'Locked'
+                    };
+                });
+
+                data[key] = { fragments, prereqs, unlocks };
+            });
+
+            return data;
+        }
+
+        // Map fragment type to CSS class for color coding
+        function getFragTypeClass(type) {
+            const t = (type || '').toLowerCase();
+            if (['formula', 'derivation', 'property'].includes(t)) return 'frag-formula';
+            if (['insight', 'connection'].includes(t)) return 'frag-insight';
+            if (['example', 'application'].includes(t)) return 'frag-example';
+            if (['warning'].includes(t)) return 'frag-warning';
+            return 'frag-definition'; // Definition, Boundary, etc.
+        }
+
+        // Format fragment title from content preview
+        function formatFragmentTitle(id, type, content, format) {
+            const typeLabel = FRAGMENT_ICONS[type]?.type || type;
+            if (format === 'latex' && content) {
+                // For equations: show a short plaintext hint from the LaTeX
+                const preview = content.slice(0, 40).replace(/\\\\/g, '')
+                    .replace(/\\propto/g, '∝').replace(/\\ell/g, 'ℓ')
+                    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2')
+                    .replace(/\\[a-zA-Z]+/g, '').replace(/[{}]/g, '').trim();
+                return preview.length > 30 ? preview.slice(0, 30) + '…' : preview;
+            }
+            // For text: first sentence or first 50 chars
+            if (content) {
+                const firstSentence = content.split(/[.!?]/)[0].trim();
+                return firstSentence.length > 50 ? firstSentence.slice(0, 50) + '…' : firstSentence;
+            }
+            // Fallback to old behavior
+            const base = id.replace(/_\d+$/, '').replace(/_/g, ' ');
+            return base.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        }
+
+        // Format fragment content (handle LaTeX, add styling)
+        function formatFragmentContent(content, format) {
+            if (!content) return '';
+            if (format === 'latex') {
+                // Return raw content — will be rendered by KaTeX in the detail panel
+                return content;
+            }
+            return content
+                .replace(/\n/g, '<br>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong style="color: var(--accent);">$1</strong>');
+        }
+
+        // Show loading state
+        function showLoadingState() {
+            const hub = document.getElementById('hub');
+            if (hub) {
+                hub.style.opacity = '0.5';
+            }
+        }
+
+        // Hide loading state
+        function hideLoadingState() {
+            const hub = document.getElementById('hub');
+            if (hub) {
+                hub.style.opacity = '1';
+            }
+        }
+
+        // Show error state
+        function showErrorState(message) {
+            const hubLabel = document.querySelector('.hub-label');
+            if (hubLabel) {
+                hubLabel.textContent = message;
+                hubLabel.style.color = '#c45a5a';
+            }
+        }
+
+        // NOTE: CONCEPT_DATA is now built dynamically from API in buildConceptData()
+        // Keeping DEFAULT_CONCEPT as fallback for concepts not yet in library
+
+        // All concept data loaded from /api/library — no hardcoded concepts here
+
+        // REMOVED: const CONCEPT_DATA = { ... } (was ~150 lines of hardcoded mock data)
+
+        // Default fragment data for concepts without specific data
+        const DEFAULT_CONCEPT = {
+            fragments: [{ type: "Info", icon: "◇", title: "Content Coming Soon", text: "This concept is being developed.", related: [] }],
+            prereqs: [],
+            unlocks: []
+        };
+
+        // ============================================
+        // STATE
+        // ============================================
+        let currentLayer = null;
+        let currentConcept = null;
+        let selectedNode = null;
+        let expandedCard = null;
+        let isAnimating = false;
+
+        // ============================================
+        // ELEMENTS
+        // ============================================
+        const libraryView = document.getElementById('library-view');
+        const libraryHeader = document.getElementById('libraryHeader');
+        const layerDots = document.getElementById('layerDots');
+        const ringGlow = document.getElementById('ringGlow');
+        const fuse = document.getElementById('fuse');
+        const ripple = document.getElementById('ripple');
+        const hubIcon = document.getElementById('hubIcon');
+        const layerName = document.getElementById('layerName');
+        const trailLine = document.getElementById('trailLine');
+
+        const conceptView = document.getElementById('concept-view');
+        const conceptBack = document.getElementById('conceptBack');
+        const conceptHeaderTitle = document.getElementById('conceptHeaderTitle');
+        const conceptHeaderMeta = document.getElementById('conceptHeaderMeta');
+        const conceptBento = document.getElementById('conceptBento');
+
+        // Constants
+        const RING_RADIUS = 220;
+        const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+        const CENTER = 250;
+        const NODE_ORBIT = 220;
+        const CONTAINER_CENTER = 325;
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        function init() {
+            const layerCount = Object.keys(LAYERS).length;
+            for (let i = 1; i <= layerCount; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'layer-dot';
+                dot.style.animationDelay = `${1.1 + (i - 1) * 0.05}s`;
+                dot.onclick = () => selectLayer(i);
+                dot.onmouseenter = () => {
+                    layerName.innerHTML = `<span class="layer-num">${i}</span> · ${LAYERS[i].name}`;
+                    layerName.classList.add('visible');
+                };
+                dot.onmouseleave = () => {
+                    if (currentLayer) {
+                        layerName.innerHTML = `<span class="layer-num">${currentLayer}</span> · ${LAYERS[currentLayer].name}`;
+                        layerName.classList.add('visible');
+                    } else {
+                        layerName.classList.remove('visible');
+                    }
+                };
+                layerDots.appendChild(dot);
+            }
+
+            conceptBack.onclick = goBackToLibrary;
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (expandedCard) {
+                        collapseCard();
+                    } else if (conceptView.classList.contains('visible')) {
+                        goBackToLibrary();
+                    }
+                }
+            });
+        }
+
+        // ============================================
+        // LIBRARY VIEW FUNCTIONS
+        // ============================================
+        function triggerIconAnimation() {
+            hubIcon.classList.remove('animating');
+            void hubIcon.offsetWidth;
+            hubIcon.classList.add('animating');
+            hubIcon.classList.add('activated');
+            setTimeout(() => hubIcon.classList.remove('animating'), 800);
+        }
+
+        function triggerRipple() {
+            ripple.classList.remove('active');
+            void ripple.offsetWidth;
+            ripple.classList.add('active');
+        }
+
+        function selectLayer(layerNum) {
+            if (isAnimating || currentLayer === layerNum) return;
+            currentLayer = layerNum;
+
+            triggerRipple();
+            triggerIconAnimation();
+
+            document.querySelectorAll('.layer-dot').forEach((dot, i) => {
+                dot.classList.toggle('active', i + 1 === layerNum);
+            });
+
+            // Update layer name display with number
+            layerName.innerHTML = `<span class="layer-num">${layerNum}</span> · ${LAYERS[layerNum].name}`;
+            layerName.classList.add('visible');
+
+            document.querySelectorAll('.node').forEach(n => n.remove());
+            ringGlow.style.strokeDasharray = `0 ${RING_CIRCUMFERENCE}`;
+            ringGlow.classList.remove('visible');
+
+            const concepts = LAYERS[layerNum].concepts;
+            const nodes = [];
+
+            concepts.forEach((name, i) => {
+                const angle = (i / concepts.length) * 2 * Math.PI - Math.PI / 2;
+                const x = CONTAINER_CENTER + NODE_ORBIT * Math.cos(angle);
+                const y = CONTAINER_CENTER + NODE_ORBIT * Math.sin(angle);
+
+                const node = document.createElement('div');
+                node.className = 'node';
+                node.innerHTML = `<span>${name}</span>`;
+                node.style.left = x + 'px';
+                node.style.top = y + 'px';
+                node.dataset.name = name;
+                node.dataset.x = x;
+                node.dataset.y = y;
+                node.onclick = () => zoomInto(node, name);
+
+                document.querySelector('.radial-container').appendChild(node);
+                nodes.push(node);
+            });
+
+            setTimeout(() => {
+                ringGlow.classList.add('visible');
+                animateFuse(nodes);
+            }, 100);
+        }
+
+        function animateFuse(nodes) {
+            fuse.classList.add('visible');
+            const duration = 900 + nodes.length * 100;
+            const start = performance.now();
+
+            function tick(now) {
+                const t = Math.min((now - start) / duration, 1);
+                const angle = t * 2 * Math.PI - Math.PI / 2;
+                fuse.setAttribute('cx', CENTER + RING_RADIUS * Math.cos(angle));
+                fuse.setAttribute('cy', CENTER + RING_RADIUS * Math.sin(angle));
+                ringGlow.style.strokeDasharray = `${t * RING_CIRCUMFERENCE} ${RING_CIRCUMFERENCE}`;
+
+                nodes.forEach((node, i) => {
+                    if (t >= (i + 0.5) / nodes.length && !node.classList.contains('visible')) {
+                        node.classList.add('visible');
+                    }
+                });
+
+                if (t < 1) requestAnimationFrame(tick);
+                else fuse.classList.remove('visible');
+            }
+            requestAnimationFrame(tick);
+        }
+
+        function zoomInto(nodeEl, conceptName) {
+            if (isAnimating) return;
+            isAnimating = true;
+            selectedNode = nodeEl;
+            currentConcept = conceptName;
+
+            const startX = parseFloat(nodeEl.dataset.x);
+            const startY = parseFloat(nodeEl.dataset.y);
+
+            nodeEl.classList.add('selected');
+            libraryView.classList.add('zooming');
+
+            setTimeout(() => {
+                nodeEl.classList.add('flying');
+                nodeEl.style.left = CONTAINER_CENTER + 'px';
+                nodeEl.style.top = CONTAINER_CENTER + 'px';
+                animateLightTrail(startX, startY, CONTAINER_CENTER, CONTAINER_CENTER);
+            }, 300);
+
+            setTimeout(() => {
+                nodeEl.classList.remove('flying');
+                nodeEl.classList.add('zooming');
+                nodeEl.style.transform = 'translate(-50%, -50%) scale(15)';
+                nodeEl.style.opacity = '0';
+            }, 800);
+
+            setTimeout(() => {
+                libraryView.classList.add('hidden');
+                libraryHeader.style.opacity = '0';
+                trailLine.style.opacity = '0';
+                renderConceptView(conceptName);
+                conceptView.classList.add('visible');
+                isAnimating = false;
+            }, 1400);
+        }
+
+        function animateLightTrail(x1, y1, x2, y2) {
+            trailLine.setAttribute('x1', x1);
+            trailLine.setAttribute('y1', y1);
+            trailLine.setAttribute('x2', x2);
+            trailLine.setAttribute('y2', y2);
+
+            const length = Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+            trailLine.style.opacity = '1';
+            trailLine.style.strokeDasharray = `${length}`;
+            trailLine.style.strokeDashoffset = `${length}`;
+            trailLine.style.transition = 'none';
+            trailLine.getBoundingClientRect();
+            trailLine.style.transition = 'stroke-dashoffset 0.5s cubic-bezier(0.4, 0, 0.2, 1)';
+            trailLine.style.strokeDashoffset = '0';
+
+            setTimeout(() => {
+                trailLine.style.transition = 'opacity 0.3s ease';
+                trailLine.style.opacity = '0';
+            }, 450);
+        }
+
+        // ============================================
+        // CONCEPT VIEW FUNCTIONS
+        // ============================================
+        function renderConceptView(conceptName) {
+            const key = conceptName.toLowerCase();
+            const data = CONCEPT_DATA[key] || DEFAULT_CONCEPT;
+            const layerLabel = LAYERS[currentLayer].name;
+
+            conceptHeaderTitle.textContent = conceptName;
+            conceptHeaderMeta.textContent = `Layer ${currentLayer} \u00b7 ${layerLabel}`;
+
+            let html = '';
+
+            // Fragment cards
+            data.fragments.forEach((f, i) => {
+                const fragType = getFragTypeClass(f.type).replace('frag-', '');
+                const safeText = encodeURIComponent(f.text);
+                html += `
+                    <div class="frag-card" data-type="${fragType}" data-index="${i}">
+                        <button class="card-close" onclick="event.stopPropagation(); collapseCard();">\u2715</button>
+                        <div class="card-header">
+                            <div class="card-icon">${f.icon}</div>
+                            <div class="card-type">${f.type}</div>
+                        </div>
+                        <div class="card-title">${f.title}</div>
+                        <div class="card-body">
+                            <div class="card-body-text" data-format="${f.format}" data-raw="${safeText}"></div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Prerequisites
+            if (data.prereqs.length) {
+                html += `<div class="concept-connections" data-section="prereqs">
+                    <div class="connections-label">Prerequisites</div>`;
+                data.prereqs.forEach(p => {
+                    const complete = p.status === 'Mastered';
+                    html += `<div class="connection-chip ${complete ? 'complete' : ''}">
+                        <span class="chip-dot"></span>${p.name}
+                    </div>`;
+                });
+                html += `</div>`;
+            }
+
+            // Unlocks
+            if (data.unlocks.length) {
+                html += `<div class="concept-connections" data-section="unlocks">
+                    <div class="connections-label">Unlocks</div>`;
+                data.unlocks.forEach(u => {
+                    html += `<div class="connection-chip">
+                        <span class="chip-dot"></span>${u.name}
+                    </div>`;
+                });
+                html += `</div>`;
+            }
+
+            conceptBento.innerHTML = html;
+
+            // Animate entrance
+            setTimeout(() => {
+                const cards = conceptBento.querySelectorAll('.frag-card, .concept-connections');
+                cards.forEach((card, i) => {
+                    setTimeout(() => card.classList.add('animate-in'), 60 + i * 80);
+                });
+
+                // Attach click handlers
+                conceptBento.querySelectorAll('.frag-card').forEach(card => {
+                    card.addEventListener('click', () => expandCard(card, data));
+                });
+            }, 100);
+        }
+
+        function expandCard(card, conceptData) {
+            if (card.classList.contains('expanded')) return;
+
+            // Collapse any currently expanded card
+            collapseCard();
+
+            expandedCard = card;
+            card.classList.add('expanded');
+
+            // Render body content
+            const bodyText = card.querySelector('.card-body-text');
+            const format = bodyText.dataset.format;
+            const rawContent = decodeURIComponent(bodyText.dataset.raw);
+
+            if (format === 'latex' && window.katex) {
+                try {
+                    const rendered = katex.renderToString(rawContent, {
+                        displayMode: true,
+                        throwOnError: false
+                    });
+                    bodyText.innerHTML = `<div class="card-math-block">${rendered}</div>`;
+                } catch (e) {
+                    bodyText.innerHTML = rawContent;
+                }
+            } else {
+                bodyText.innerHTML = rawContent;
+            }
+
+            // Smooth scroll to card
+            setTimeout(() => {
+                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
+        }
+
+        function collapseCard() {
+            if (!expandedCard) return;
+            expandedCard.classList.remove('expanded');
+            expandedCard = null;
+        }
+
+        function goBackToLibrary() {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            collapseCard();
+            conceptView.classList.remove('visible');
+
+            setTimeout(() => {
+                conceptBento.innerHTML = '';
+                libraryView.classList.remove('hidden');
+                libraryHeader.style.opacity = '1';
+                selectedNode.classList.remove('zooming');
+                selectedNode.style.transform = 'translate(-50%, -50%) scale(1)';
+                selectedNode.style.opacity = '';
+
+                setTimeout(() => {
+                    const x = parseFloat(selectedNode.dataset.x);
+                    const y = parseFloat(selectedNode.dataset.y);
+                    animateLightTrail(CONTAINER_CENTER, CONTAINER_CENTER, x, y);
+                    selectedNode.classList.add('flying');
+                    selectedNode.style.left = x + 'px';
+                    selectedNode.style.top = y + 'px';
+
+                    setTimeout(() => {
+                        selectedNode.classList.remove('flying', 'selected');
+                        selectedNode.style.transform = '';
+                        selectedNode.style.opacity = '';
+                        libraryView.classList.remove('zooming');
+                        trailLine.style.opacity = '0';
+                        selectedNode = null;
+                        currentConcept = null;
+                        isAnimating = false;
+                    }, 500);
+                }, 100);
+            }, 300);
+        }
+
+        // Initialize with data loading
+        async function start() {
+            const loaded = await loadLibraryData();
+            if (loaded) {
+                init();
+            }
+        }
+
+        start();
+    </script>
+</body>
+</html>

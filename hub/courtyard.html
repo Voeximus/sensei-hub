@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENSEI - Courtyard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #08090c;
+            --accent-red: #c41e3a;
+            --accent-gold: #c4a35a;
+            --accent-blue: #3a7ca5;
+            --accent-green: #4a9c8a;
+            --text-primary: #e2e0dc;
+            --text-muted: #4a4844;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-void);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Subtle grid background */
+        .grid-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(196, 30, 58, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(196, 30, 58, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Corner glows - optimized with radial gradient */
+        .corner-glow {
+            position: fixed;
+            width: 500px;
+            height: 500px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .corner-glow.top-left {
+            top: -220px;
+            left: -220px;
+            background: radial-gradient(circle, rgba(196, 30, 58, 0.3) 0%, transparent 70%);
+        }
+
+        .corner-glow.bottom-right {
+            bottom: -220px;
+            right: -220px;
+            background: radial-gradient(circle, rgba(196, 163, 90, 0.25) 0%, transparent 70%);
+        }
+
+        /* Three columns that expand/contract */
+        .courtyard {
+            display: flex;
+            height: 100vh;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        .panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: flex 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            border-right: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .panel:last-child {
+            border-right: none;
+        }
+
+        /* Hover states - expanded panel grows, others shrink */
+        .courtyard:hover .panel {
+            flex: 0.7;
+        }
+
+        .courtyard:hover .panel:hover {
+            flex: 1.6;
+        }
+
+        /* Panel backgrounds */
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.6s ease;
+            z-index: 0;
+        }
+
+        .panel:hover::before {
+            opacity: 0.15;
+        }
+
+        .panel.journey::before { background: linear-gradient(180deg, var(--accent-red), transparent 70%); }
+        .panel.library::before { background: linear-gradient(180deg, var(--accent-blue), transparent 70%); }
+        .panel.chronicle::before { background: linear-gradient(180deg, var(--accent-gold), transparent 70%); }
+
+
+        /* Vertical accent line */
+        .panel::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 3px;
+            height: 0;
+            transition: height 0.6s ease, box-shadow 0.6s ease;
+            z-index: 1;
+        }
+
+        .panel:hover::after {
+            height: 100%;
+        }
+
+        .panel.journey::after {
+            background: var(--accent-red);
+        }
+        .panel.journey:hover::after {
+            box-shadow: 0 0 20px var(--accent-red), 0 0 40px var(--accent-red);
+        }
+
+        .panel.library::after {
+            background: var(--accent-blue);
+        }
+        .panel.library:hover::after {
+            box-shadow: 0 0 20px var(--accent-blue), 0 0 40px var(--accent-blue);
+        }
+
+        .panel.chronicle::after {
+            background: var(--accent-gold);
+        }
+        .panel.chronicle:hover::after {
+            box-shadow: 0 0 20px var(--accent-gold), 0 0 40px var(--accent-gold);
+        }
+
+
+
+
+        /* Panel content */
+        .panel-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            transition: all 0.6s ease;
+        }
+
+        .panel-number {
+            font-size: 100px;
+            font-weight: 700;
+            opacity: 0.05;
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: all 0.6s ease;
+        }
+
+        .panel:hover .panel-number {
+            opacity: 0.12;
+            top: -120px;
+        }
+
+        .panel-icon {
+            font-size: 40px;
+            margin-bottom: 30px;
+            opacity: 0.5;
+            transition: all 0.6s ease;
+        }
+
+        .panel:hover .panel-icon {
+            opacity: 1;
+            transform: scale(1.2);
+        }
+
+        .panel.journey:hover .panel-icon { text-shadow: 0 0 25px var(--accent-red); }
+        .panel.library:hover .panel-icon { text-shadow: 0 0 25px var(--accent-blue); }
+        .panel.chronicle:hover .panel-icon { text-shadow: 0 0 25px var(--accent-gold); }
+
+
+
+        .panel-title {
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+            transition: all 0.6s ease;
+        }
+
+        .panel:hover .panel-title {
+            letter-spacing: 12px;
+        }
+
+        .panel-desc {
+            font-size: 14px;
+            color: var(--text-muted);
+            max-width: 250px;
+            line-height: 1.7;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s ease;
+        }
+
+        .panel:hover .panel-desc {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .panel-enter {
+            margin-top: 30px;
+            font-size: 11px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            opacity: 0;
+            transition: all 0.6s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel:hover .panel-enter {
+            opacity: 0.6;
+        }
+
+        .panel-enter::after {
+            content: '→';
+            transition: transform 0.3s ease;
+        }
+
+        .panel:hover .panel-enter:hover::after {
+            transform: translateX(5px);
+        }
+
+        /* Colors */
+        .panel.journey .panel-icon,
+        .panel.journey .panel-title { color: var(--accent-red); }
+
+        .panel.library .panel-icon,
+        .panel.library .panel-title { color: var(--accent-blue); }
+
+        .panel.chronicle .panel-icon,
+        .panel.chronicle .panel-title { color: var(--accent-gold); }
+
+
+
+
+        /* Transition overlay */
+        .transition-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-void);
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .transition-overlay.active {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="grid-layer"></div>
+    <div class="corner-glow top-left"></div>
+    <div class="corner-glow bottom-right"></div>
+    <div class="transition-overlay" id="overlay"></div>
+
+    <div class="courtyard">
+        <div class="panel journey" data-path="journey">
+            <div class="panel-content">
+                <div class="panel-number">01</div>
+                <div class="panel-icon">&#10148;</div>
+                <div class="panel-title">Journey</div>
+                <div class="panel-desc">Forward into knowledge. Learn what exists. Create what doesn't.</div>
+                <div class="panel-enter">Enter</div>
+            </div>
+        </div>
+
+        <div class="panel library" data-path="library">
+            <div class="panel-content">
+                <div class="panel-number">02</div>
+                <div class="panel-icon">&#9671;</div>
+                <div class="panel-title">Library</div>
+                <div class="panel-desc">The territory mapped. Concepts, fragments, and connections.</div>
+                <div class="panel-enter">Enter</div>
+            </div>
+        </div>
+
+        <div class="panel chronicle" data-path="chronicle">
+            <div class="panel-content">
+                <div class="panel-number">03</div>
+                <div class="panel-icon">&#8734;</div>
+                <div class="panel-title">Chronicle</div>
+                <div class="panel-desc">Look back. See patterns. Your growth recorded.</div>
+                <div class="panel-enter">Enter</div>
+            </div>
+        </div>
+
+
+
+    </div>
+
+    <script>
+        const panels = document.querySelectorAll('.panel');
+        const overlay = document.getElementById('overlay');
+
+        panels.forEach(panel => {
+            panel.addEventListener('click', () => {
+                const path = panel.dataset.path;
+
+                // Expand clicked panel to full screen
+                panel.style.transition = 'flex 0.8s ease, opacity 0.8s ease';
+                panel.style.flex = '10';
+
+                panels.forEach(p => {
+                    if (p !== panel) {
+                        p.style.transition = 'flex 0.8s ease, opacity 0.8s ease';
+                        p.style.flex = '0';
+                        p.style.opacity = '0';
+                    }
+                });
+
+                setTimeout(() => {
+                    overlay.classList.add('active');
+                }, 400);
+
+                setTimeout(() => {
+                    // Navigate to the world
+                    window.location.href = `worlds/${path}/index.html`;
+                }, 900);
+            });
+        });
+    </script>
+</body>
+</html>
